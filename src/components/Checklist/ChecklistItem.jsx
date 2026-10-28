@@ -3,11 +3,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import useChecklistStore from '../../store/checklistStore';
 import toast from 'react-hot-toast';
 import {
-  CheckCircleIcon,
-  DocumentIcon,
-  PaperClipIcon
-} from '@heroicons/react/24/outline';
-import { CheckCircleIcon as CheckCircleSolid } from '@heroicons/react/24/solid';
+  Circle,
+  CircleCheck,
+  File,
+  Paperclip
+} from 'lucide-react';
 import { Button } from '@components/ui/button';
 import StatusBadge from '../common/StatusBadge';
 import { getApiErrorMessage } from '../../api/apiErrors';
@@ -110,10 +110,11 @@ const ChecklistItem = ({ item }) => {
             onClick={handleCheckboxChange}
             aria-label={item.checked ? 'Uncheck item' : 'Check item'}
           >
+            {/* Filled disc vs empty ring, so done/not-done reads by shape, not only colour. */}
             {item.checked ? (
-              <CheckCircleSolid className="h-6 w-6 text-primary" />
+              <CircleCheck className="size-6 fill-primary text-primary-foreground" />
             ) : (
-              <CheckCircleIcon className="h-6 w-6 text-accent hover:text-muted-foreground" />
+              <Circle className="size-6 text-muted-foreground hover:text-foreground" />
             )}
           </Button>
         </div>
@@ -137,7 +138,7 @@ const ChecklistItem = ({ item }) => {
                 rel="noopener noreferrer"
                 className="flex items-center space-x-1 text-xs text-primary hover:text-primary/80"
               >
-                <DocumentIcon className="h-4 w-4" />
+                <File className="h-4 w-4" />
                 <span>View Document</span>
               </a>
             )}
@@ -153,7 +154,7 @@ const ChecklistItem = ({ item }) => {
               />
               <Button asChild variant="ghost" size="sm" disabled={isUploading}>
                 <label htmlFor={`file-${item.id}`} className="cursor-pointer">
-                  <PaperClipIcon className="h-4 w-4" />
+                  <Paperclip className="h-4 w-4" />
                   <span>{isUploading ? 'Uploading…' : (item.document_link ? 'Replace' : 'Upload')}</span>
                 </label>
               </Button>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatters } from '@utils/formatters';
 import { CheckCircle2, Clock, IndianRupee, Trophy } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
+import { Card, CardContent } from '@components/ui/card';
 
 const StatsCards = ({ stats, totalJobs = 0, completionRate = 0, isInternal = false }) => {
   const averageEarning = stats.completedJobs
@@ -12,18 +12,16 @@ const StatsCards = ({ stats, totalJobs = 0, completionRate = 0, isInternal = fal
 
   const baseCards = [
     {
-      title: 'In Progress',
+      title: 'In progress',
       value: stats.inProgressJobs,
       subtitle: `${backlogJobs} to start`,
       icon: Clock,
-      iconColor: 'text-warning',
     },
     {
       title: 'Completed',
       value: stats.completedJobs,
       subtitle: `${completionRate}% done`,
       icon: CheckCircle2,
-      iconColor: 'text-success',
     },
   ];
 
@@ -36,47 +34,35 @@ const StatsCards = ({ stats, totalJobs = 0, completionRate = 0, isInternal = fal
           value: formatters.currency(stats.totalIncentives),
           subtitle: 'Total pool',
           icon: Trophy,
-          iconColor: 'text-primary',
         },
       ]
     : [
         {
           title: 'Earnings',
           value: formatters.currency(stats.totalEarnings),
-          subtitle: `${formatters.currency(averageEarning)} avg`,
+          subtitle: `${formatters.currency(averageEarning)} avg per job`,
           icon: IndianRupee,
-          iconColor: 'text-foreground',
         },
       ];
 
   const cards = [...baseCards, ...financialCards];
 
-  // Three cards: two base + one financial. Phones stay 2-up (the header shortens
-  // titles at that width) and the odd card fills its row instead of leaving a gap.
+  // Three cards: two base + one financial. Phones stay 2-up and the odd card fills its row.
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+    <section aria-label="Your numbers" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
       {cards.map((card) => (
-        <Card key={card.title} className="max-sm:last:col-span-2 hover:shadow-md transition-shadow border-border/80 bg-gradient-to-br from-card to-card/90 overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2">
-            <CardTitle className="text-xs sm:text-sm font-semibold text-muted-foreground whitespace-nowrap hidden sm:block">
-              {card.title}
-            </CardTitle>
-            <CardTitle className="text-xs font-semibold text-muted-foreground whitespace-nowrap sm:hidden">
-              {card.title.split(' ')[0]}
-            </CardTitle>
-            <div className="p-1.5 sm:p-2 bg-secondary/50 rounded-lg shrink-0">
-              <card.icon className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${card.iconColor}`} />
+        <Card key={card.title} className="gap-0 py-4 shadow-none max-sm:last:col-span-2 sm:py-5">
+          <CardContent className="space-y-1.5 px-4 sm:px-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-sm font-medium text-muted-foreground">{card.title}</p>
+              <card.icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="text-xl sm:text-2xl font-bold font-heading truncate">{card.value}</div>
-            <p className="mt-1 truncate text-xs font-medium text-muted-foreground">
-              {card.subtitle}
-            </p>
+            <p className="truncate font-mono text-2xl font-semibold tracking-tight tabular-nums">{card.value}</p>
+            <p className="truncate text-xs text-muted-foreground">{card.subtitle}</p>
           </CardContent>
         </Card>
       ))}
-    </div>
+    </section>
   );
 };
 

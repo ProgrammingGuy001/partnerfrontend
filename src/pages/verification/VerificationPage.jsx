@@ -91,18 +91,18 @@ const VerificationPage = () => {
     return (
       <div className="mx-auto max-w-lg rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
         <p className="mb-4 text-sm text-destructive">{error}</p>
-        <Button onClick={fetchVerificationStatus} loading={loading} loadingLabel="Retrying…">Retry</Button>
+        <Button onClick={fetchVerificationStatus} loading={loading} loadingLabel="Retrying…" className="h-11 sm:h-9">Retry</Button>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto animate-fadeIn">
+    <div className="max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-heading text-foreground mb-2">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Set up your account
         </h1>
-        <p className="text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           Verify your PAN and bank account, then send an identity document for approval.
         </p>
       </div>

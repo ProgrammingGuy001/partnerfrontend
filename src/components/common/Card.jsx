@@ -19,7 +19,7 @@ const Card = ({
     <UICard
       className={cn(
         'gap-0 py-0 overflow-hidden',
-        hoverable && 'transition-shadow hover:shadow-md',
+        hoverable && 'transition-colors hover:border-primary/30',
         interactive && 'cursor-pointer',
         className,
       )}

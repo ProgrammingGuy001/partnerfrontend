@@ -1,23 +1,20 @@
 import React from 'react';
 import Card from '@components/common/Card';
 import { formatters } from '@utils/formatters';
-import { JOB_STATUS_LABELS } from '@utils/constants';
-import { JOB_STATUS_TONE } from '@utils/status';
-import StatusBadge from '@components/common/StatusBadge';
 import { useToast } from '@hooks/useToast';
 import { useAuthStore } from '@/store/authStore';
 import Button from '@components/common/Button';
 import {
-  IoPersonOutline,
-  IoReaderOutline,
-  IoLocationOutline,
-  IoCashOutline,
-  IoCalendarOutline,
-  IoResizeOutline,
-  IoMapOutline,
-  IoCopyOutline,
-  IoDocumentAttachOutline,
-} from 'react-icons/io5';
+  Banknote,
+  Calendar,
+  Copy,
+  FileText,
+  Map,
+  MapPin,
+  Paperclip,
+  Ruler,
+  User,
+} from 'lucide-react';
 
 const JobDetails = ({ job }) => {
   const toast = useToast();
@@ -38,12 +35,12 @@ const JobDetails = ({ job }) => {
     {
       label: 'Customer',
       value: job.customer_name || 'N/A',
-      icon: IoPersonOutline,
+      icon: User,
     },
     {
       label: 'Job Type',
       value: job.type || 'N/A',
-      icon: IoReaderOutline,
+      icon: FileText,
     },
     {
       label: 'Address',
@@ -66,17 +63,17 @@ const JobDetails = ({ job }) => {
           )}
         </Button>
       ),
-      icon: IoLocationOutline,
+      icon: MapPin,
     },
     {
       label: 'Size',
       value: job.size || 'N/A',
-      icon: IoResizeOutline,
+      icon: Ruler,
     },
     ...(!isInternal ? [{
       label: 'Rate',
-      value: formatters.currency(job.rate),
-      icon: IoCashOutline,
+      value: <span className="font-mono tabular-nums">{formatters.currency(job.rate)}</span>,
+      icon: Banknote,
     }] : []),
     {
       label: 'Google Map Link',
@@ -87,21 +84,21 @@ const JobDetails = ({ job }) => {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 text-primary hover:underline"
         >
-          <IoMapOutline size={14} />
+          <Map size={14} />
           Open location
         </a>
       ) : 'N/A',
-      icon: IoLocationOutline,
+      icon: MapPin,
     },
     {
       label: 'Start Date',
       value: formatters.date(job.start_date) || 'N/A',
-      icon: IoCalendarOutline,
+      icon: Calendar,
     },
     {
       label: 'Delivery Date',
       value: formatters.date(job.delivery_date) || 'N/A',
-      icon: IoCalendarOutline,
+      icon: Calendar,
     },
     ...(job.drawing_document_link ? [{
       label: 'Job Drawing',
@@ -115,43 +112,21 @@ const JobDetails = ({ job }) => {
           Open drawing
         </a>
       ),
-      icon: IoDocumentAttachOutline,
+      icon: Paperclip,
     }] : []),
   ];
 
   return (
-    <Card title="Job Information">
+    <Card title="Job details" padding="p-4 sm:p-6">
       <div className="space-y-4">
-        <div className="pb-4 border-b border-border">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-xl font-bold font-heading text-foreground mb-2">
-                {job.name}
-              </h3>
-              <StatusBadge tone={JOB_STATUS_TONE[job.status]}>
-                {JOB_STATUS_LABELS[job.status] || job.status}
-              </StatusBadge>
-            </div>
-            {!isInternal && (
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground">Payout</p>
-                <p className="text-sm font-semibold text-primary">
-                  {formatters.currency(job.rate)}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Name and status live in the page header; this card lists the working facts. */}
+        <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
           {details.map((detail, index) => (
             <div
               key={index}
-              className="flex items-start gap-3 p-3 bg-secondary/70 border border-border/70 rounded-lg"
+              className="flex items-start gap-3 border-b py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
             >
-              <div className="p-2 bg-card rounded-lg">
-                <detail.icon size={20} className="text-muted-foreground" />
-              </div>
+              <detail.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-muted-foreground mb-1">
                   {detail.label}
@@ -166,11 +141,11 @@ const JobDetails = ({ job }) => {
                   size="sm"
                   type="button"
                   onClick={() => copyToClipboard([job.address_line_1, job.address_line_2, job.city, job.state, job.pincode].filter(Boolean).join(', '), 'Address')}
-                  className="size-8 p-0 text-muted-foreground hover:bg-card hover:text-foreground"
+                  className="size-11 p-0 text-muted-foreground hover:text-foreground sm:size-8"
                   aria-label="Copy address"
                   title="Copy address"
                 >
-                  <IoCopyOutline size={16} />
+                  <Copy size={16} />
                 </Button>
               )}
             </div>

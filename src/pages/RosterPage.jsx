@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock3, MapPin } from 'lucide-react';
 import { useRoster } from '@hooks/useQueryHooks';
-import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import { Card as UICard, CardContent, CardHeader, CardTitle } from '@components/ui/card';
+import Card from '@components/common/Card';
+import Button from '@components/common/Button';
 import { Badge } from '@components/ui/badge';
 import StatusBadge from '@components/common/StatusBadge';
 import { ROSTER_STATUS_LABEL, ROSTER_STATUS_TONE } from '@utils/status';
@@ -29,33 +30,32 @@ export default function RosterPage() {
   const fatalError = error && !hasRosterData;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 animate-fadeIn">
+    <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><CalendarDays className="h-5 w-5" /></div>
-          <h1 className="text-2xl font-semibold tracking-tight">My schedule</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">My schedule</h1>
           <p className="mt-1 text-sm text-muted-foreground">{formatDay(weekStart)} – {formatDay(weekEnd)} · Daily assignments and attendance status.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="icon" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft /></Button>
-          <Button variant="outline" onClick={() => setWeekStart(today)} disabled={weekStart === today}>Today</Button>
-          <Button variant="outline" size="icon" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight /></Button>
+          <Button variant="outline" size="icon" aria-label="Previous week" className="size-11 sm:size-9" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft /></Button>
+          <Button variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={() => setWeekStart(today)} disabled={weekStart === today}>Today</Button>
+          <Button variant="outline" size="icon" aria-label="Next week" className="size-11 sm:size-9" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight /></Button>
         </div>
       </div>
 
-      {isLoading ? <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">Loading roster…</CardContent></Card> : null}
-      {fatalError ? <Card><CardContent className="space-y-3 py-10 text-center"><p className="font-semibold text-destructive">Roster unavailable</p><p className="text-sm text-muted-foreground">{error.message}</p><Button variant="outline" onClick={() => refetch()} disabled={isFetching}>{isFetching ? 'Retrying…' : 'Retry'}</Button></CardContent></Card> : null}
+      {isLoading ? <Card className="py-6" padding="px-6 py-12 text-center text-sm text-muted-foreground">Loading roster…</Card> : null}
+      {fatalError ? <Card className="py-6" padding="px-6 space-y-3 py-10 text-center"><p className="font-semibold text-destructive">Roster unavailable</p><p className="text-sm text-muted-foreground">{error.message}</p><Button variant="outline" className="h-11 sm:h-9" onClick={() => refetch()} disabled={isFetching}>{isFetching ? 'Retrying…' : 'Retry'}</Button></Card> : null}
 
-      {!isLoading && !fatalError && partial ? <Card className="border-warning/40 bg-warning/10"><CardContent className="py-4 text-sm text-warning">{error?.message || 'Roster hours are incomplete. Assignment times are shown where available.'}</CardContent></Card> : null}
+      {!isLoading && !fatalError && partial ? <Card className="border-warning/40 bg-warning/10 py-6" padding="px-6 py-4 text-sm text-warning">{error?.message || 'Roster hours are incomplete. Assignment times are shown where available.'}</Card> : null}
 
-      {!isLoading && !fatalError && !hasAssignments ? <Card><CardContent className="py-12 text-center"><p className="font-semibold text-foreground">No assignments this week</p><p className="mt-1 text-sm text-muted-foreground">Use the week controls to review another date range.</p></CardContent></Card> : null}
+      {!isLoading && !fatalError && !hasAssignments ? <Card className="py-6" padding="px-6 py-12 text-center"><p className="font-semibold text-foreground">No assignments this week</p><p className="mt-1 text-sm text-muted-foreground">Use the week controls to review another date range.</p></Card> : null}
 
       {!isLoading && !fatalError && hasAssignments ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {days.map((day) => {
             const entries = data.entries.filter((entry) => entry.work_date === day);
             return (
-              <Card key={day} className={day === today ? 'border-primary/50 shadow-sm' : ''}>
+              <UICard key={day} className={day === today ? 'border-primary/50' : ''}>
                 <CardHeader className="pb-3">
                   <CardTitle className="flex items-center justify-between text-base">
                     {formatDay(day)}
@@ -78,7 +78,7 @@ export default function RosterPage() {
                             <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{entry.job?.customer_city || 'Location pending'}</p>
                             <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]} className="text-xs">{ROSTER_STATUS_LABEL[entry.status] || entry.status}</StatusBadge>
                             {entry.status === 'blocked' ? <p className="text-xs text-muted-foreground">Attendance opens once this job is started — you can start it from the job page.</p> : null}
-                            <Button asChild variant="outline" size="sm" className="w-full">
+                            <Button asChild variant="outline" size="sm" className="h-11 w-full sm:h-8">
                               <Link to={day === today && ['check_in_open', 'checked_in', 'report_due'].includes(entry.status) ? `/attendance?entry=${entry.id}` : `/dashboard/jobs/${entry.job_id}`}>
                                 {day === today && entry.status === 'check_in_open' ? 'Check in' : day === today && ['checked_in', 'report_due'].includes(entry.status) ? 'Report & check out' : 'Open job'}
                               </Link>
@@ -89,7 +89,7 @@ export default function RosterPage() {
                     );
                   })}
                 </CardContent>
-              </Card>
+              </UICard>
             );
           })}
         </div>

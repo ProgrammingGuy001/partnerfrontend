@@ -39,10 +39,10 @@ const RegisterPage = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-container animate-slideUp">
+      <div className="auth-container">
         <Card className="auth-card">
           <AuthHeader
-            title="Create Account"
+            title="Create account"
             subtitle="Complete your details to get started"
           />
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -113,6 +113,7 @@ const RegisterPage = () => {
               variant="primary"
               size="lg"
               fullWidth
+              className="h-12 sm:h-10"
               loading={isSubmitting}
               loadingLabel="Creating account…"
             >

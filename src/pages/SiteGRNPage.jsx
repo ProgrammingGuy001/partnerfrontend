@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Package, CheckCircle2, AlertTriangle, Loader2, ClipboardCheck, ArrowLeft, ChevronRight, Clock } from 'lucide-react';
 import { grnApi } from '../api/grnApi';
-import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import { Card as UICard, CardContent, CardHeader, CardTitle } from '@components/ui/card';
+import Card from '@components/common/Card';
+import Button from '@components/common/Button';
 import StatusBadge from '../components/common/StatusBadge';
 import { getApiErrorMessage } from '../api/apiErrors';
 
@@ -61,13 +62,12 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
             <ArrowLeft className="h-5 w-5" />
           </Button>
         )}
-        <Package className="h-7 w-7 text-primary" />
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Receive deliveries</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Receive deliveries</h1>
           <p className="text-sm text-muted-foreground">
-            {grn.source_document}
+            <span className="font-mono tabular-nums">{grn.source_document}</span>
             {grn.odoo_picking_name && grn.odoo_picking_name !== grn.source_document && (
-              <> · {grn.odoo_picking_name}</>
+              <> · <span className="font-mono tabular-nums">{grn.odoo_picking_name}</span></>
             )}
           </p>
         </div>
@@ -75,8 +75,10 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
 
       {/* Status */}
       {submitted && (
-        <Card className={grn.has_missing ? 'border-destructive/30 bg-destructive/10' : 'border-success/30 bg-success/10'}>
-          <CardContent className="flex items-start gap-3 p-4">
+        <Card
+          className={`${grn.has_missing ? 'border-destructive/30 bg-destructive/10' : 'border-success/30 bg-success/10'} py-6`}
+          padding="flex items-start gap-3 p-4"
+        >
           {grn.has_missing
             ? <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
             : <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
@@ -89,19 +91,17 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
               Submitted on {new Date(grn.submitted_at).toLocaleString()}
             </p>
           </div>
-          </CardContent>
         </Card>
       )}
 
       {/* Missing alert dialog */}
       {showMissingAlert && (
-        <Card className="border-warning/30 bg-warning/10">
-          <CardContent className="p-4 space-y-3">
+        <Card className="border-warning/30 bg-warning/10 py-6" padding="p-4 space-y-3">
           <div className="flex items-start gap-2">
             <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-warning">
-                {missingCount} package{missingCount !== 1 ? 's' : ''} not marked as received
+                <span className="font-mono tabular-nums">{missingCount}</span> package{missingCount !== 1 ? 's' : ''} not marked as received
               </p>
               <p className="text-sm text-warning-foreground mt-1">
                 Your supervisor will be told which packages are missing. Confirm this delivery?
@@ -109,24 +109,23 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => setShowMissingAlert(false)}>
+            <Button variant="outline" size="sm" className="h-11 sm:h-8" onClick={() => setShowMissingAlert(false)}>
               Go back
             </Button>
-            <Button variant="destructive" size="sm" onClick={() => doSubmit()} disabled={submitting}>
+            <Button variant="danger" size="sm" className="h-11 sm:h-8" onClick={() => doSubmit()} disabled={submitting}>
               {submitting ? 'Submitting...' : 'Submit with missing'}
             </Button>
           </div>
-          </CardContent>
         </Card>
       )}
 
       {/* Package list */}
-      <Card>
+      <UICard>
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center justify-between">
             <span>Packages</span>
             <span className="text-sm font-normal text-muted-foreground">
-              {grn.packages.filter(p => received[p.id]).length} / {grn.packages.length} received
+              <span className="font-mono tabular-nums">{grn.packages.filter(p => received[p.id]).length} / {grn.packages.length}</span> received
             </span>
           </CardTitle>
         </CardHeader>
@@ -160,7 +159,7 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
             );
           })}
         </CardContent>
-      </Card>
+      </UICard>
 
       {/* Submit error */}
       {submitError && (
@@ -170,7 +169,7 @@ const GRNDetail = ({ grn, showBack, onBack, onUpdated }) => {
       {/* Submit button */}
       {!submitted && (
         <Button
-          className="w-full gap-2"
+          className="h-12 w-full gap-2 sm:h-10"
           size="lg"
           onClick={handleSubmit}
           disabled={submitting}
@@ -235,7 +234,7 @@ const SiteGRNPage = () => {
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-muted-foreground">
         <Package className="h-12 w-12 opacity-30" />
         <p className="text-center max-w-sm">{error}</p>
-        {canRetry && <Button variant="outline" onClick={loadGrns}>Try again</Button>}
+        {canRetry && <Button variant="outline" className="h-11 sm:h-9" onClick={loadGrns}>Try again</Button>}
       </div>
     );
   }
@@ -246,15 +245,12 @@ const SiteGRNPage = () => {
     // List view: multiple deliveries pending under one or more source documents
     return (
       <div className="max-w-2xl mx-auto py-6 px-4 space-y-6">
-        <div className="flex items-center gap-3">
-          <Package className="h-7 w-7 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Receive deliveries</h1>
-            <p className="text-sm text-muted-foreground">{grns.length} pending deliveries</p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Receive deliveries</h1>
+          <p className="text-sm text-muted-foreground"><span className="font-mono tabular-nums">{grns.length}</span> pending deliveries</p>
         </div>
         {error ? (
-          <Card className="border-warning/30 bg-warning/10"><CardContent role="alert" className="p-4 text-sm text-warning">Showing saved GRNs. {error}</CardContent></Card>
+          <Card className="border-warning/30 bg-warning/10 py-6" padding="p-4"><p role="alert" className="text-sm text-warning">Showing saved GRNs. {error}</p></Card>
         ) : null}
         <div className="space-y-3">
           {grns.map(g => (
@@ -269,11 +265,11 @@ const SiteGRNPage = () => {
                 : <StatusBadge tone="warning"><Clock className="h-3 w-3" /> Pending</StatusBadge>
               }
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm">
+                <p className="font-semibold font-mono tabular-nums text-sm">
                   {g.odoo_picking_name || g.source_document}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {g.source_document} · {g.packages.length} package{g.packages.length !== 1 ? 's' : ''}
+                  <span className="font-mono tabular-nums">{g.source_document}</span> · <span className="font-mono tabular-nums">{g.packages.length}</span> package{g.packages.length !== 1 ? 's' : ''}
                 </p>
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />

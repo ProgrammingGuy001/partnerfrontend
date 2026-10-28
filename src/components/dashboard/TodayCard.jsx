@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Clock3, MapPin } from 'lucide-react';
-import { Card, CardContent } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import Card from '@components/common/Card';
+import Button from '@components/common/Button';
 import StatusBadge from '@components/common/StatusBadge';
 import { useRoster } from '@hooks/useQueryHooks';
 import { ROSTER_STATUS_LABEL, ROSTER_STATUS_TONE } from '@utils/status';
@@ -69,12 +69,10 @@ const TodayCard = () => {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="p-5">
-          <div className="h-5 w-32 animate-pulse rounded bg-muted" />
-          <div className="mt-3 h-4 w-56 animate-pulse rounded bg-muted" />
-          <div className="mt-5 h-10 w-36 animate-pulse rounded-lg bg-muted" />
-        </CardContent>
+      <Card className="py-6" padding="p-5">
+        <div className="h-5 w-32 animate-pulse rounded bg-muted" />
+        <div className="mt-3 h-4 w-56 animate-pulse rounded bg-muted" />
+        <div className="mt-5 h-10 w-36 animate-pulse rounded-lg bg-muted" />
       </Card>
     );
   }
@@ -91,18 +89,16 @@ const TodayCard = () => {
   ) : null;
 
   if (error && !entry) {
-    return <Card><CardContent className="p-5">{connectionNotice}</CardContent></Card>;
+    return <Card className="py-6" padding="p-5">{connectionNotice}</Card>;
   }
 
   if (!entry) {
     return (
-      <Card>
-        <CardContent className="p-5">
-          <p className="text-sm font-semibold text-foreground">No assignment today</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Your supervisor has not rostered you for a slot today. Your jobs are listed below.
-          </p>
-        </CardContent>
+      <Card className="py-6" padding="p-5">
+        <p className="text-sm font-semibold text-foreground">No assignment today</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Your supervisor has not rostered you for a slot today. Your jobs are listed below.
+        </p>
       </Card>
     );
   }
@@ -113,13 +109,12 @@ const TodayCard = () => {
   const remaining = entries.length - 1;
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-4 p-5">
-        {connectionNotice}
+    <Card className="py-6" padding="flex flex-col gap-4 p-5">
+      {connectionNotice}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Today</p>
-            <h2 className="mt-1 truncate text-lg font-bold text-foreground">{entry.job?.name}</h2>
+            <p className="text-sm font-semibold text-muted-foreground">Today</p>
+            <h2 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">{entry.job?.name}</h2>
           </div>
           <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]}>
             {ROSTER_STATUS_LABEL[entry.status] || entry.status}
@@ -129,7 +124,7 @@ const TodayCard = () => {
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {entry.span_slots > 1 ? 'Full day' : `Slot ${entry.slot_number}`} · {entry.slot_start}–{entry.span_end}
+            {entry.span_slots > 1 ? 'Full day' : `Slot ${entry.slot_number}`} · <span className="font-mono tabular-nums">{entry.slot_start}–{entry.span_end}</span>
           </span>
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -144,22 +139,22 @@ const TodayCard = () => {
           <span className="text-muted-foreground">{resolve(copy.body, entry)}</span>
         </p>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button asChild size="lg">
+        {/* Full-width, thumb-sized actions on phones; inline on wider screens. */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          <Button asChild size="lg" className="h-12 w-full text-base sm:h-10 sm:w-auto sm:text-sm">
             <Link to={action.to}>{action.label}</Link>
           </Button>
           {secondary && (
-            <Button asChild variant="outline" size="lg">
+            <Button asChild variant="outline" size="lg" className="h-11 w-full sm:h-10 sm:w-auto">
               <Link to={secondary.to}>{secondary.label}</Link>
             </Button>
           )}
           {remaining > 0 && (
-            <Link to="/roster" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            <Link to="/roster" className="py-2 text-center text-sm font-semibold text-primary underline-offset-4 hover:underline sm:py-0">
               +{remaining} more visit{remaining === 1 ? '' : 's'} today
             </Link>
           )}
-        </div>
-      </CardContent>
+      </div>
     </Card>
   );
 };

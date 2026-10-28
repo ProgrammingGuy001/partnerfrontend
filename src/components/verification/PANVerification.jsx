@@ -5,7 +5,7 @@ import { formatters } from '@utils/formatters';
 import { useToast } from '@hooks/useToast';
 import { CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import KYCConsentModal from './KYCConsentModal';
@@ -51,7 +51,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
 
   if (isPanVerified) {
     return (
-      <Card className="border-border/80 shadow-sm">
+      <Card className="border-border/80">
         <CardContent className="pt-8 pb-8 text-center">
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-success" />
           <h3 className="text-xl font-semibold text-foreground mb-2">PAN Verified Successfully</h3>
@@ -62,7 +62,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
   }
 
   return (
-    <Card className="border-border/80 shadow-sm hover:shadow-md transition-all">
+    <Card className="border-border/80 transition-all">
       <KYCConsentModal
         open={showConsent}
         type="pan"
@@ -106,8 +106,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
           {consentGiven ? (
             <Button
               type="submit"
-              className="w-full"
-              variant="default"
+              fullWidth
               size="lg"
               disabled={loading || pan.length !== 10}
             >
@@ -116,8 +115,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
           ) : (
             <Button
               type="button"
-              className="w-full"
-              variant="default"
+              fullWidth
               size="lg"
               disabled={pan.length !== 10}
               onClick={() => setShowConsent(true)}

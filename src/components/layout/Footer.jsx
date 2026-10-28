@@ -5,7 +5,7 @@ const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="surface-glass border-t border-border/70 py-4 mt-6">
+    <footer className="hidden border-t bg-card py-4 lg:block">
       <div className="container mx-auto px-4 text-center">
         <p className="text-sm text-muted-foreground">
           © {currentYear} {APP_NAME}. All rights reserved.

@@ -1,10 +1,10 @@
 import React from 'react';
 import JobCard from './JobCard';
 import { useDashboardStore } from '@store/dashboardStore';
-import { IoFolderOpenOutline } from 'react-icons/io5';
+import { FolderOpen } from 'lucide-react';
 import { JOB_STATUS, JOB_STATUS_LABELS } from '@utils/constants';
-import { Button } from '@components/ui/button';
-import { Card, CardContent } from '@components/ui/card';
+import Button from '@components/common/Button';
+import Card from '@components/common/Card';
 
 const JobList = ({ searchTerm = '', onClearSearch }) => {
   const { getFilteredJobs, activeFilter, jobs, setActiveFilter } = useDashboardStore();
@@ -25,16 +25,15 @@ const JobList = ({ searchTerm = '', onClearSearch }) => {
 
   if (filteredJobs.length === 0) {
     return (
-      <Card className="border-dashed border-border/80 bg-background/50">
-        <CardContent className="p-12 text-center flex flex-col items-center">
-          <IoFolderOpenOutline
-            size={48}
-            className="text-muted-foreground/50 mb-4"
-          />
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            No Jobs Found
-          </h3>
-          <p className="text-sm text-muted-foreground mb-5 max-w-sm">
+      <Card
+        className="border-dashed shadow-none"
+        padding="flex flex-col items-center gap-3 px-6 py-10 text-center"
+      >
+          <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <FolderOpen className="size-5" aria-hidden="true" />
+          </span>
+          <h3 className="text-base font-semibold">No jobs here</h3>
+          <p className="max-w-sm text-sm text-muted-foreground">
             {jobs.length === 0
               ? 'Your assigned jobs will appear here. Contact your supervisor if you are expecting work.'
               : query
@@ -48,34 +47,29 @@ const JobList = ({ searchTerm = '', onClearSearch }) => {
           {!query && activeFilter !== JOB_STATUS.IN_PROGRESS && (
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setActiveFilter(JOB_STATUS.IN_PROGRESS)}
             >
-              Show In Progress Jobs
+              Show jobs in progress
             </Button>
-          )}
-        </CardContent>
+        )}
       </Card>
     );
   }
 
   return (
-    <>
-      <div className="flex items-center justify-between gap-2 mb-4 px-1">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Showing <span className="text-foreground">{filteredJobs.length}</span> of {jobs.length} jobs
-        </p>
-        <p className="text-xs text-muted-foreground font-medium bg-secondary px-2 py-0.5 rounded-full border border-border/50">
-          {activeFilterLabel}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filteredJobs.map((job) => (
-          <JobCard key={job.id} job={job} />
-        ))}
-      </div>
-    </>
+    <div className="space-y-2">
+      <p className="px-1 text-xs text-muted-foreground" aria-live="polite">
+        Showing <span className="font-mono text-foreground tabular-nums">{filteredJobs.length}</span> of{' '}
+        <span className="font-mono tabular-nums">{jobs.length}</span> · {activeFilterLabel}
+      </p>
+      <Card className="shadow-none" padding="p-0">
+        <ul className="divide-y">
+          {filteredJobs.map((job) => (
+            <JobCard key={job.id} job={job} />
+          ))}
+        </ul>
+      </Card>
+    </div>
   );
 };
 

@@ -8,8 +8,9 @@ import { useFinishJob, useJobDetail, useRequestEndOtp, useRequestStartOtp, useSt
 import { useToast } from '@hooks/useToast';
 import { JOB_STATUS_LABELS } from '@utils/constants';
 import { JOB_STATUS_TONE } from '@utils/status';
+import { formatters } from '@utils/formatters';
 import StatusBadge from '@components/common/StatusBadge';
-import { IoArrowBackOutline } from 'react-icons/io5';
+import { ArrowLeft } from 'lucide-react';
 import BillingSection from '@components/dashboard/BillingSection';
 import { useAuthStore } from '@store/authStore';
 import { dashboardApi } from '@api/dashboardApi';
@@ -154,35 +155,29 @@ const JobDetailPage = () => {
   };
 
   return (
-    <div className="animate-fadeIn space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
       <Button
         variant="ghost"
-        size="sm"
         onClick={() => navigate('/dashboard')}
-        className="w-fit"
+        className="-ml-3 h-11 w-fit sm:h-9"
       >
-        <IoArrowBackOutline size={20} />
-        Back to Dashboard
+        <ArrowLeft className="size-4" />
+        Back to jobs
       </Button>
 
-      <section className="dashboard-hero">
-        <div className="relative z-10 flex flex-col gap-4">
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-2">
-                Job Workspace
-              </p>
-              <h1 className="text-2xl md:text-3xl font-bold font-heading text-foreground mb-2">
-                {job.name}
-              </h1>
-              <StatusBadge tone={JOB_STATUS_TONE[job.status]}>
-                {JOB_STATUS_LABELS[job.status] || job.status}
-              </StatusBadge>
-            </div>
-
-          </div>
+      <header className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge tone={JOB_STATUS_TONE[job.status]}>
+            {JOB_STATUS_LABELS[job.status] || job.status}
+          </StatusBadge>
+          {job.type && <StatusBadge className="capitalize">{job.type.replaceAll('_', ' ')}</StatusBadge>}
         </div>
-      </section>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{job.name}</h1>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-mono tabular-nums">#{job.id}</span>
+          {job.delivery_date && <> · Due <span className="font-mono tabular-nums">{formatters.date(job.delivery_date)}</span></>}
+        </p>
+      </header>
 
       {job._partialError ? (
         <Card className="border-warning/30 bg-warning/10" padding="p-4">
@@ -196,8 +191,10 @@ const JobDetailPage = () => {
           {canFinish && (
             <Card title="Your next step">
               <p className="mb-4 text-sm text-muted-foreground">At the site? Check in, work through your checklists below, then add your report and check out when leaving.</p>
-              <Button onClick={() => navigate(`/attendance?job=${job.id}`)}>Open today’s visit</Button>
-              <a href="#job-checklists" className="ml-4 inline-block py-3 text-sm font-semibold text-primary underline">Open checklists</a>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <Button className="h-12 w-full text-base sm:h-9 sm:w-auto sm:text-sm" onClick={() => navigate(`/attendance?job=${job.id}`)}>Open today’s visit</Button>
+                <a href="#job-checklists" className="py-3 text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">Open checklists</a>
+              </div>
             </Card>
           )}
           {canStart && (
@@ -220,20 +217,20 @@ const JobDetailPage = () => {
                         aria-label="Customer start code"
                         maxLength={6}
                         autoComplete="one-time-code"
-                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground sm:max-w-[12rem]"
+                        className="h-11 w-full rounded-lg border border-input bg-card px-3 font-mono text-base tracking-widest text-foreground sm:h-9 sm:max-w-48 sm:text-sm"
                         aria-invalid={Boolean(startFieldErrors.otp)}
                       />
-                      <Button type="button" variant="secondary" onClick={handleSendOtp} disabled={otpSending || !startReady}>
+                      <Button type="button" variant="secondary" className="h-11 sm:h-9" onClick={handleSendOtp} disabled={otpSending || !startReady}>
                         {otpSending ? 'Sending…' : otpSent ? 'Resend OTP' : 'Send OTP'}
                       </Button>
-                      <Button type="button" onClick={handleStart} disabled={starting || !startReady || otp.trim().length !== 6}>
+                      <Button type="button" className="h-12 text-base sm:h-9 sm:text-sm" onClick={handleStart} disabled={starting || !startReady || otp.trim().length !== 6}>
                         {starting ? 'Starting…' : job.status === 'paused' ? 'Resume job' : 'Start job'}
                       </Button>
                     </div>
                     {startFieldErrors.otp ? <p className="text-xs text-destructive">{startFieldErrors.otp}</p> : null}
                   </>
                 ) : (
-                  <Button type="button" onClick={handleStart} disabled={starting || !startReady}>
+                  <Button type="button" className="h-12 w-full text-base sm:h-9 sm:w-auto sm:text-sm" onClick={handleStart} disabled={starting || !startReady}>
                     {starting ? 'Starting…' : job.status === 'paused' ? 'Resume job' : 'Start job'}
                   </Button>
                 )}
@@ -293,7 +290,7 @@ const JobDetailPage = () => {
                     : 'No customer phone is on file, so this job closes without an OTP.'}
                 </p>
                 <div className="rounded-lg border border-border bg-background p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Required before completion</p>
+                  <p className="text-sm font-semibold text-muted-foreground">Required before completion</p>
                   <ul className="mt-3 grid gap-2" aria-label="Required completion documents">
                     {requiredCompletionDocuments.map((slot) => {
                       const link = completionDocumentLink(job, slot);
@@ -354,10 +351,10 @@ const JobDetailPage = () => {
                         aria-label="Customer completion code"
                         maxLength={6}
                         autoComplete="one-time-code"
-                        className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground sm:max-w-[12rem]"
+                        className="h-11 w-full rounded-lg border border-input bg-card px-3 font-mono text-base tracking-widest text-foreground sm:h-9 sm:max-w-48 sm:text-sm"
                         aria-invalid={Boolean(finishFieldErrors.otp)}
                       />
-                      <Button type="button" variant="secondary" onClick={handleSendEndOtp} disabled={endOtpSending || !allCompletionDocumentsAttached || Boolean(uploadingDocument)}>
+                      <Button type="button" variant="secondary" className="h-11 sm:h-9" onClick={handleSendEndOtp} disabled={endOtpSending || !allCompletionDocumentsAttached || Boolean(uploadingDocument)}>
                         {endOtpSending ? 'Sending…' : endOtpSent ? 'Resend OTP' : 'Send OTP'}
                       </Button>
                       <Button type="button" onClick={handleFinish} disabled={finishing || !allCompletionDocumentsAttached || endOtp.trim().length !== 6}>

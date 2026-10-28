@@ -1,8 +1,7 @@
 // components/Checklist/ChecklistHeader.jsx
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeft } from 'lucide-react';
 import Card from '../common/Card';
 import Button from '../common/Button';
 
@@ -21,7 +20,7 @@ const ChecklistHeader = ({ jobTitle, checklistName, checklistDescription }) => {
         onClick={handleBack}
         className="mb-4"
       >
-        <ArrowLeftIcon className="h-4 w-4" />
+        <ArrowLeft className="h-4 w-4" />
         <span>Back to Job</span>
       </Button>
 

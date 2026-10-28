@@ -5,7 +5,7 @@ import { formatters } from '@utils/formatters';
 import { useToast } from '@hooks/useToast';
 import { CheckCircle2, Lock } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import KYCConsentModal from './KYCConsentModal';
@@ -80,7 +80,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
 
   if (!canProceed) {
     return (
-      <Card className="border-border/80 shadow-sm opacity-80 bg-secondary/10">
+      <Card className="border-border/80 opacity-80 bg-secondary/10">
         <CardContent className="pt-8 pb-8 text-center flex flex-col items-center">
           <div className="h-16 w-16 rounded-full bg-secondary flex items-center justify-center mb-4">
             <Lock className="h-8 w-8 text-muted-foreground" />
@@ -96,7 +96,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
 
   if (isBankVerified) {
     return (
-      <Card className="border-border/80 shadow-sm">
+      <Card className="border-border/80">
         <CardContent className="pt-8 pb-8 text-center flex flex-col items-center">
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-success" />
           <h3 className="text-xl font-semibold text-foreground mb-2">Bank Details Verified</h3>
@@ -107,7 +107,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
   }
 
   return (
-    <Card className="border-border/80 shadow-sm hover:shadow-md transition-all">
+    <Card className="border-border/80 transition-all">
       <KYCConsentModal
         open={showConsent}
         type="bank"
@@ -169,8 +169,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
           {consentGiven ? (
             <Button
               type="submit"
-              className="w-full"
-              variant="default"
+              fullWidth
               size="lg"
               disabled={loading}
             >
@@ -179,8 +178,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
           ) : (
             <Button
               type="button"
-              className="w-full"
-              variant="default"
+              fullWidth
               size="lg"
               onClick={() => setShowConsent(true)}
             >

@@ -7,7 +7,7 @@ import { dashboardApi } from '@api/dashboardApi';
 import { useToast } from '@hooks/useToast';
 import { formatters } from '@utils/formatters';
 import { captureVideoFrame, compressImageFile } from '@utils/image';
-import { IoLocationOutline, IoTimeOutline, IoCallOutline, IoCameraOutline, IoCloseCircleOutline, IoCameraReverseOutline } from 'react-icons/io5';
+import { Camera, CircleX, Clock, MapPin, Phone, SwitchCamera } from 'lucide-react';
 import Modal from '@components/common/Modal';
 import { collapseRosterVisits, pickVisit, visitAttendanceType, visitCanRecord } from '@utils/attendanceFlow';
 import DailyReportForm from './DailyReportForm';
@@ -453,7 +453,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
                 onClick={handleRemovePhoto}
                 className="absolute right-2 top-2 size-8 rounded-full bg-background/80 p-0 text-foreground hover:bg-background"
               >
-                <IoCloseCircleOutline size={22} />
+                <CircleX size={22} />
               </Button>
             </div>
           ) : (
@@ -462,9 +462,9 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
               variant="outline"
               onClick={() => openCamera()}
               disabled={openingCamera}
-              className="h-36 w-full flex-col rounded-lg border-2 border-dashed bg-background hover:bg-surface"
+              className="h-36 w-full flex-col rounded-lg border-2 border-dashed bg-background hover:bg-secondary"
             >
-              <IoCameraOutline size={32} className="text-muted-foreground" />
+              <Camera size={32} className="text-muted-foreground" />
               <span className="text-sm text-muted-foreground font-medium">
                 {openingCamera ? 'Opening camera...' : 'Click to capture photo'}
               </span>
@@ -474,13 +474,13 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           {fieldErrors.photo ? <p className="mt-1 text-xs text-destructive">{fieldErrors.photo}</p> : null}
           {cameraOpen && (
             <div className="mt-3 space-y-3">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-56 rounded-lg border border-border bg-black object-cover" />
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-56 rounded-lg border border-border bg-muted object-cover" />
               <div className="flex gap-2">
                 <Button type="button" variant="primary" className="flex-1" onClick={handleCapturePhoto}>
                   Capture
                 </Button>
                 <Button type="button" className="flex-1" onClick={handleSwitchCamera} disabled={openingCamera}>
-                  <IoCameraReverseOutline size={16} />
+                  <SwitchCamera size={16} />
                   {facingMode === 'environment' ? 'Front' : 'Back'}
                 </Button>
                 <Button type="button" className="flex-1" onClick={handleCloseCamera}>
@@ -545,7 +545,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           className="w-full"
           disabled={isPending || locating || !photoFile}
         >
-          <IoLocationOutline size={16} />
+          <MapPin size={16} />
           {locating ? 'Getting location…' : isPending ? 'Saving…' : attendanceType === 'check_in' ? 'Check in' : 'Submit report & check out'}
         </Button>
         </fieldset>
@@ -594,10 +594,10 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
             {records.map((r) => (
               <div
                 key={r.id}
-                className="rounded-lg border border-border bg-surface p-3 text-xs space-y-1"
+                className="rounded-lg border border-border bg-secondary/50 p-3 text-xs space-y-1"
               >
                 <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <IoCallOutline size={13} />
+                  <Phone size={13} />
                   {r.phone}
                 </div>
                 <div className="font-semibold text-primary">
@@ -607,7 +607,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
                   Job: {r.job_id ? (jobs.find((job) => job.id === r.job_id)?.name || `#${r.job_id}`) : 'None'}
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <IoLocationOutline size={13} />
+                  <MapPin size={13} />
                   {Number(r.latitude).toFixed(6)}, {Number(r.longitude).toFixed(6)}
                 </div>
                 {r.manual_location && (
@@ -629,7 +629,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
                 )}
                 {r.report_status === 'submitted_late' && <div className="font-semibold text-destructive">Submitted late</div>}
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <IoTimeOutline size={13} />
+                  <Clock size={13} />
                   {formatters.dateTime(r.recorded_at)}
                 </div>
               </div>

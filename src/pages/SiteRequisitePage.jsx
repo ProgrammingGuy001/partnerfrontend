@@ -4,8 +4,9 @@ import { Search, ShoppingCart, Building2, FolderOpen, MapPin, UserCircle2, Badge
 import BOMTreeNode from '../components/BOMTreeNode';
 import useRequisiteStore from '../store/requisiteStore';
 import { bomAPI } from '../api/bomApi';
-import { Card, CardContent, CardHeader, CardTitle } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import { Card as UICard, CardContent, CardHeader, CardTitle } from '@components/ui/card';
+import Card from '@components/common/Card';
+import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { getApiErrorMessage, getApiFieldErrors } from '../api/apiErrors';
@@ -16,10 +17,34 @@ const SiteRequisitePage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [detailsError, setDetailsError] = useState('');
+  const [detailsRetrying, setDetailsRetrying] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [searched, setSearched] = useState(false);
 
-  const { bomData, setBOMData, addToBucket, removeFromBucket, bucket, soDetails } = useRequisiteStore();
+  const {
+    bomData,
+    setBOMData,
+    setSODetails,
+    addToBucket,
+    removeFromBucket,
+    bucket,
+    soDetails,
+    salesOrder: fetchedSalesOrder,
+  } = useRequisiteStore();
+
+  // Retries only the failed SO details lookup; the fetched BOM stays untouched.
+  const handleRetryDetails = async () => {
+    setDetailsRetrying(true);
+    try {
+      const details = await bomAPI.lookupSO(fetchedSalesOrder);
+      setSODetails(details);
+      setDetailsError('');
+    } catch (err) {
+      setDetailsError(getApiErrorMessage(err));
+    } finally {
+      setDetailsRetrying(false);
+    }
+  };
 
   const formatOrderState = (value) => {
     const normalized = String(value ?? '').trim().toLowerCase();
@@ -91,18 +116,18 @@ const SiteRequisitePage = () => {
   };
 
   return (
-    <div className="animate-fadeIn max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold font-heading text-foreground">Request materials</h1>
-          <p className="text-muted-foreground mt-1">Find your site’s material list, choose what you need, then review your request.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Request materials</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Find your site’s material list, choose what you need, then review your request.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             onClick={() => navigate('/site-requisite-history')}
-            className="h-11 px-6"
+            className="h-11 flex-1 px-6 sm:flex-none"
           >
             <Clock className="w-5 h-5 mr-2" />
             Past requests
@@ -111,12 +136,12 @@ const SiteRequisitePage = () => {
             type="button"
             onClick={() => navigate('/site-requisite/review')}
             disabled={bucket.length === 0}
-            className="relative h-11 px-6 shadow-sm"
+            className="relative h-11 flex-1 px-6 sm:flex-none"
           >
             <ShoppingCart className="w-5 h-5 mr-2" />
             Review &amp; Continue
             {bucket.length > 0 && (
-              <span className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center border-2 border-background">
+              <span className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground text-xs font-bold font-mono tabular-nums rounded-full w-5 h-5 flex items-center justify-center border-2 border-background">
                 {bucket.length}
               </span>
             )}
@@ -125,8 +150,7 @@ const SiteRequisitePage = () => {
       </div>
 
       {/* Search Form */}
-      <Card className="mb-8 border-border/80 shadow-sm transition-all hover:shadow-md">
-        <CardContent className="pt-6">
+      <Card className="mb-8 border-border/80 transition-all py-6" padding="px-6 pt-6">
           <form onSubmit={handleFetchBOM} className="flex flex-col sm:flex-row items-end gap-5">
             <div className="flex-1 w-full space-y-2">
               <Label htmlFor="salesOrder">Sales Order</Label>
@@ -143,7 +167,7 @@ const SiteRequisitePage = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto mt-4 sm:mt-0 h-10 px-6"
+              className="w-full sm:w-auto mt-4 sm:mt-0 h-11 sm:h-10 px-6"
             >
               <Search className="w-4 h-4 mr-2" />
               {loading ? "Searching..." : "Search"}
@@ -157,24 +181,34 @@ const SiteRequisitePage = () => {
           )}
 
           {detailsError && (
-            <Card className="mt-4 border-warning/30 bg-warning/10">
-              <CardContent className="flex items-start gap-3 p-4 text-sm text-warning-foreground">
+            <Card
+              className="mt-4 border-warning/30 bg-warning/10 py-6"
+              padding="flex flex-wrap items-start gap-3 p-4 text-sm text-warning-foreground"
+            >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <div>
+              <div className="flex-1 min-w-48">
                 <p className="font-semibold">SO details not available yet</p>
                 <p className="mt-1">{detailsError} Fetch the SO details successfully before submitting the site requisite.</p>
               </div>
-              </CardContent>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                disabled={detailsRetrying}
+                onClick={handleRetryDetails}
+              >
+                {detailsRetrying ? 'Retrying…' : 'Retry'}
+              </Button>
             </Card>
           )}
-        </CardContent>
       </Card>
 
       {/* SO Details */}
       {soDetails && (
-        <Card className="mb-6 border-border/80 shadow-sm animate-slideUp">
+        <UICard className="mb-6 border-border/80 animate-slideUp">
           <CardHeader className="bg-muted/30 border-b border-border/50 py-3 px-5">
-            <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Sales Order Details</CardTitle>
+            <CardTitle className="text-sm font-semibold text-muted-foreground">Sales order details</CardTitle>
           </CardHeader>
           <CardContent className="pt-4 pb-4 px-5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
@@ -228,14 +262,14 @@ const SiteRequisitePage = () => {
               )}
             </div>
           </CardContent>
-        </Card>
+        </UICard>
       )}
 
       {/* BOM Tree */}
       {bomData.length > 0 && (
-        <Card className="border-border/80 shadow-sm mb-8 animate-slideUp">
+        <UICard className="border-border/80 mb-8 animate-slideUp">
           <CardHeader className="bg-muted/30 border-b border-border/50">
-            <CardTitle className="text-lg">BOM Hierarchy</CardTitle>
+            <CardTitle className="text-lg font-semibold tracking-tight">BOM hierarchy</CardTitle>
             <p className="text-xs text-muted-foreground">Select multiple components, then complete their status and description below.</p>
           </CardHeader>
           <CardContent className="pt-6">
@@ -253,23 +287,21 @@ const SiteRequisitePage = () => {
           {bucket.length > 0 && (
             <div className="flex items-center justify-between gap-4 border-t border-border/50 bg-muted/20 px-5 py-4">
               <p className="text-sm font-medium text-muted-foreground">
-                {bucket.length} component{bucket.length === 1 ? '' : 's'} selected
+                <span className="font-mono tabular-nums">{bucket.length}</span> component{bucket.length === 1 ? '' : 's'} selected
               </p>
-              <Button type="button" onClick={() => navigate('/site-requisite/review')}>
+              <Button type="button" className="h-11 sm:h-9" onClick={() => navigate('/site-requisite/review')}>
                 Continue
               </Button>
             </div>
           )}
-        </Card>
+        </UICard>
       )}
 
       {searched && bomData.length === 0 && !loading && !error ? (
-        <Card>
-          <CardContent className="py-10 text-center">
-            <FolderOpen className="mx-auto h-10 w-10 text-muted-foreground" />
-            <p className="mt-3 font-semibold text-foreground">No materials found</p>
-            <p className="mt-1 text-sm text-muted-foreground">Check the sales order number and try again.</p>
-          </CardContent>
+        <Card className="py-6" padding="px-6 py-10 text-center">
+          <FolderOpen className="mx-auto h-10 w-10 text-muted-foreground" />
+          <p className="mt-3 font-semibold text-foreground">No materials found</p>
+          <p className="mt-1 text-sm text-muted-foreground">Check the sales order number and try again.</p>
         </Card>
       ) : null}
 

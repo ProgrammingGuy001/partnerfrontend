@@ -12,7 +12,7 @@ const VARIANTS = {
   ghost: 'ghost',
 };
 
-const SIZES = { sm: 'sm', md: 'default', lg: 'lg' };
+const SIZES = { sm: 'sm', md: 'default', lg: 'lg', icon: 'icon', 'icon-sm': 'icon-sm', 'icon-lg': 'icon-lg' };
 
 const Button = ({
   variant = 'primary',
@@ -21,20 +21,22 @@ const Button = ({
   loadingLabel = 'Loading…',
   disabled = false,
   fullWidth = false,
+  asChild = false,
   className = '',
   children,
   type = 'button',
   ...props
 }) => (
   <UIButton
-    type={type}
+    asChild={asChild}
+    type={asChild ? undefined : type}
     variant={VARIANTS[variant] || 'default'}
     size={SIZES[size] || 'default'}
     disabled={disabled || loading}
     className={`${fullWidth ? 'w-full' : ''} ${className}`}
     {...props}
   >
-    {loading ? (
+    {loading && !asChild ? (
       <>
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
         <span>{loadingLabel}</span>

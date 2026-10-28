@@ -3,6 +3,7 @@ import React from 'react';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
+import BottomNav from './BottomNav';
 
 const Layout = ({ children }) => {
   return (
@@ -21,15 +22,17 @@ const Layout = ({ children }) => {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 w-full transition-all duration-300"
+          className="min-w-0 flex-1 w-full"
         >
-          <div className="container mx-auto px-4 py-6 max-w-7xl lg:px-6 lg:py-8">
+          {/* Bottom padding keeps content clear of the phone tab bar. */}
+          <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:py-8">
             {children}
           </div>
         </main>
       </div>
 
       <Footer />
+      <BottomNav />
     </div>
   );
 };

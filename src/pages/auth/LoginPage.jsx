@@ -7,7 +7,7 @@ import Button from '@components/common/Button';
 import Card from '@components/common/Card';
 import { useAuth } from '@hooks/useAuth';
 import { loginSchema } from '@utils/schemas';
-import { IoPhonePortraitOutline } from 'react-icons/io5';
+import { Smartphone } from 'lucide-react';
 import AuthHeader from '@components/auth/AuthHeader';
 
 const LoginPage = () => {
@@ -32,7 +32,7 @@ const LoginPage = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-container animate-slideUp">
+      <div className="auth-container">
         <Card className="auth-card">
           <AuthHeader
             title="Welcome Back"
@@ -50,7 +50,7 @@ const LoginPage = () => {
               maxLength={20}
               autoComplete="tel-national"
               inputMode="numeric"
-              leftIcon={<IoPhonePortraitOutline size={20} />}
+              leftIcon={<Smartphone size={20} />}
               {...register('phoneNumber')}
             />
 

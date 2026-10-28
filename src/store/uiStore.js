@@ -2,7 +2,9 @@ import { create } from 'zustand';
 
 export const useUIStore = create((set) => ({
   // State
-  sidebarOpen: true,
+  // Closed by default: on phones the drawer would otherwise cover the first screen.
+  // Desktop shows the sidebar regardless of this flag.
+  sidebarOpen: false,
   modalOpen: false,
   modalContent: null,
   modalTitle: '',

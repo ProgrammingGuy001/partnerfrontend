@@ -2,11 +2,11 @@
 import React from 'react';
 import useChecklistStore from '../../store/checklistStore';
 import {
-  CheckCircleIcon,
-  ClockIcon,
-  CheckBadgeIcon,
-  ChartBarIcon
-} from '@heroicons/react/24/outline';
+  BadgeCheck,
+  ChartColumn,
+  CircleCheck,
+  Clock
+} from 'lucide-react';
 import Card from '../common/Card';
 
 const ChecklistStats = () => {
@@ -16,28 +16,28 @@ const ChecklistStats = () => {
     {
       label: 'Total Items',
       value: stats.totalItems,
-      icon: ChartBarIcon,
+      icon: ChartColumn,
       color: 'text-muted-foreground',
       bgColor: 'bg-secondary',
     },
     {
       label: 'Checked',
       value: stats.checkedCount,
-      icon: CheckCircleIcon,
+      icon: CircleCheck,
       color: 'text-primary',
       bgColor: 'bg-primary/10',
     },
     {
       label: 'Under Review',
       value: stats.pendingCount,
-      icon: ClockIcon,
+      icon: Clock,
       color: 'text-warning',
       bgColor: 'bg-warning/10',
     },
     {
       label: 'Approved',
       value: stats.approvedCount,
-      icon: CheckBadgeIcon,
+      icon: BadgeCheck,
       color: 'text-success',
       bgColor: 'bg-success/10',
     },

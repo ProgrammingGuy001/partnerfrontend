@@ -72,10 +72,10 @@ const OTPPage = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-container animate-slideUp">
+      <div className="auth-container">
         <Card className="auth-card">
           <AuthHeader
-            title="OTP Verification"
+            title="OTP verification"
             subtitle={`Enter the 6-digit code sent to ${storedPhoneNumber || 'your phone'}`}
           />
           <form onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
@@ -100,6 +100,7 @@ const OTPPage = () => {
               variant="primary"
               size="lg"
               fullWidth
+              className="h-12 sm:h-10"
               loading={isSubmitting}
               loadingLabel="Verifying…"
               disabled={!otpComplete || resendLoading}
@@ -111,12 +112,13 @@ const OTPPage = () => {
           <div className="mt-6 text-center">
             {timer > 0 ? (
               <p className="text-sm text-muted-foreground">
-                Resend OTP in <span className="font-semibold">{timer}s</span>
+                Resend OTP in <span className="font-semibold font-mono tabular-nums">{timer}s</span>
               </p>
             ) : (
               <Button
                 variant="ghost"
                 size="sm"
+                className="h-11 sm:h-8"
                 onClick={handleResend}
                 loading={resendLoading}
                 disabled={isSubmitting}
@@ -132,6 +134,7 @@ const OTPPage = () => {
             <Button
               variant="ghost"
               size="sm"
+              className="h-11 sm:h-8"
               onClick={() => navigate('/login')}
             >
               ← Back to Login

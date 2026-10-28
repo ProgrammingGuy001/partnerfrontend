@@ -14,7 +14,7 @@ const SiteRequisiteReviewPage = () => {
   }
 
   return (
-    <div className="animate-fadeIn mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl">
       <header className="mb-8 flex items-center gap-3 border-b border-border pb-6">
         <Button
           type="button"
@@ -26,7 +26,7 @@ const SiteRequisiteReviewPage = () => {
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold font-heading text-foreground sm:text-3xl">Review Site Requisite</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Review site requisite</h1>
           <p className="mt-1 text-sm text-muted-foreground">Complete each component and submit the request.</p>
         </div>
       </header>

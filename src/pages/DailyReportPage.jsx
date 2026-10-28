@@ -16,7 +16,7 @@ import {
   hasAccomplishment,
   normalizeReport,
 } from "@utils/dailyReport";
-import { IoDocumentTextOutline } from "react-icons/io5";
+import { FileText } from "lucide-react";
 import { getApiErrorMessage, getApiFieldErrors } from "@api/apiErrors";
 
 const DailyReportPage = () => {
@@ -229,7 +229,7 @@ const DailyReportPage = () => {
           loading={generating}
           loadingLabel="Generating…"
         >
-          <IoDocumentTextOutline size={16} />
+          <FileText size={16} />
           Generate and download PDF
         </Button>
       </form>

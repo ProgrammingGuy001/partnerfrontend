@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '@components/common/Button';
-import { IoHomeOutline } from 'react-icons/io5';
+import { House } from 'lucide-react';
 
 const NotFoundPage = () => {
   const navigate = useNavigate();
@@ -23,7 +23,7 @@ const NotFoundPage = () => {
           size="lg"
           onClick={() => navigate('/dashboard')}
         >
-          <IoHomeOutline size={20} />
+          <House size={20} />
           Go to Dashboard
         </Button>
       </div>

@@ -1,7 +1,7 @@
 // Daily Installation Report fields kept separate from the attendance shell so
 // the camera, location, history, and report form remain readable.
 import React, { useState } from 'react';
-import { IoCloseCircleOutline } from 'react-icons/io5';
+import { CircleX } from 'lucide-react';
 import {
   addReportRow,
   emptyProgressRow,
@@ -190,7 +190,7 @@ const DailyReportForm = ({
                 onClick={() => onRemovePhoto(index)}
                 className="absolute right-1 top-1 rounded-full px-2"
               >
-                <IoCloseCircleOutline size={20} />
+                <CircleX size={20} />
               </Button>
             </div>
           ))}

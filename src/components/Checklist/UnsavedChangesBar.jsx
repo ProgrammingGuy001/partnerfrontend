@@ -1,8 +1,7 @@
 // components/Checklist/UnsavedChangesBar.jsx
 import React, { useState } from 'react';
 import useChecklistStore from '../../store/checklistStore';
-import { ExclamationTriangleIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { Loader2 } from 'lucide-react';
+import { Check, Loader2, TriangleAlert } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -44,7 +43,7 @@ const UnsavedChangesBar = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <ExclamationTriangleIcon className="h-6 w-6 text-warning flex-shrink-0" />
+              <TriangleAlert className="h-6 w-6 text-warning flex-shrink-0" />
               <div>
                 <p className="text-sm font-medium text-foreground">
                   You have {unsavedCount} unsaved {unsavedCount === 1 ? 'change' : 'changes'}
@@ -75,7 +74,7 @@ const UnsavedChangesBar = () => {
                   </>
                 ) : (
                   <>
-                    <CheckIcon className="h-4 w-4" />
+                    <Check className="h-4 w-4" />
                     <span>Save Changes</span>
                   </>
                 )}

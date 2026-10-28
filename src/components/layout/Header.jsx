@@ -4,7 +4,7 @@ import { useUIStore } from '@store/uiStore';
 import { useAuthStore } from '@store/authStore';
 import { useAuth } from '@hooks/useAuth';
 import { formatters } from '@utils/formatters';
-import { Button } from '@components/ui/button';
+import Button from '@components/common/Button';
 import { Avatar, AvatarFallback } from '@components/ui/avatar';
 import {
   DropdownMenu,
@@ -74,40 +74,32 @@ const Header = () => {
 
   return (
     <>
-      <header className="surface-glass sticky top-0 z-40 border-b border-border/80">
-        <div className="flex items-center justify-between px-4 py-3 lg:px-6">
-          {/* Left: Menu button and App name */}
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 border-b bg-card">
+        <div className="flex h-14 items-center justify-between gap-2 px-1 lg:px-6">
+          <div className="flex items-center gap-1 lg:gap-3">
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-lg"
               onClick={toggleSidebar}
-              className="lg:hidden"
+              className="size-11 lg:hidden"
               aria-label="Open navigation menu"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="size-5" />
             </Button>
-
-            <div className="flex items-center gap-3">
-              <img
-                src="/splash-icon.png"
-                alt="Modula by JSW"
-                className="h-9 w-auto"
-              />
-              <div className="hidden md:block">
-                
-              </div>
-            </div>
+            <img
+              src="/splash-icon.png"
+              alt="Modula, a JSW Enterprise"
+              className="h-6 w-auto lg:h-7"
+            />
           </div>
 
-          {/* Right: User profile dropdown */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center">
             {user && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10 border border-border">
-                      <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                  <Button variant="ghost" className="relative size-11 rounded-full p-0" aria-label="Account menu">
+                    <Avatar className="size-9">
+                      <AvatarFallback className="bg-secondary text-sm font-semibold text-secondary-foreground">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
@@ -156,7 +148,7 @@ const Header = () => {
               Cancel
             </Button>
             <Button
-              variant="destructive"
+              variant="danger"
               onClick={handleLogout}
             >
               Logout
@@ -176,7 +168,7 @@ const Header = () => {
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setShowDeleteVerificationModal(false)} disabled={deletingVerification}>Cancel</Button>
-          <Button variant="destructive" onClick={handleDeleteVerification} disabled={deletingVerification}>
+          <Button variant="danger" onClick={handleDeleteVerification} disabled={deletingVerification}>
             {deletingVerification ? 'Deleting…' : 'Delete data'}
           </Button>
         </div>

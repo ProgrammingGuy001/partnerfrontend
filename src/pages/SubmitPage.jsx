@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 import useRequisiteStore from '../store/requisiteStore';
 import { bomAPI } from '../api/bomApi';
-import { Card, CardContent } from '@components/ui/card';
-import { Button } from '@components/ui/button';
+import Card from '@components/common/Card';
+import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
 import { getApiErrorMessage, getApiFieldErrors } from '../api/apiErrors';
@@ -134,14 +134,16 @@ const SubmitPage = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6 animate-fadeIn">
-        <Card className="border-border/80 shadow-md p-2 max-w-md w-full text-center">
-          <CardContent className="pt-8 pb-4 px-6 flex flex-col items-center">
-            <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mb-6 animate-bounce-slight">
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card
+          className="border-border/80 p-2 max-w-md w-full text-center"
+          padding="pt-8 pb-4 px-6 flex flex-col items-center"
+        >
+            <div className="w-20 h-20 bg-success/10 rounded-full flex items-center justify-center mb-6">
               <CheckCircle className="w-10 h-10 text-success" />
             </div>
-            <h2 className="text-2xl font-bold font-heading text-foreground mb-3">
-              Requisite Submitted!
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-3">
+              Requisite submitted!
             </h2>
             <p className="text-muted-foreground mb-8">
               Your repair order has been created and saved successfully.
@@ -150,7 +152,7 @@ const SubmitPage = () => {
               <Button
                 onClick={() => navigate('/site-requisite-history')}
                 size="lg"
-                className="w-full"
+                className="h-12 w-full sm:h-10"
               >
                 View History
               </Button>
@@ -161,41 +163,39 @@ const SubmitPage = () => {
                   navigate('/site-requisite');
                 }}
                 size="lg"
-                className="w-full"
+                className="h-12 w-full sm:h-10"
               >
                 Create New Requisite
               </Button>
             </div>
-          </CardContent>
         </Card>
       </div>
     );
   }
 
   return (
-    <div className="animate-fadeIn max-w-4xl mx-auto pb-10">
+    <div className="max-w-4xl mx-auto pb-10">
       <div className="mb-8 border-b border-border pb-6">
-        <h2 className="text-2xl font-bold font-heading text-foreground">Submit Site Requisite</h2>
+        <h2 className="text-lg font-semibold tracking-tight">Submit site requisite</h2>
         <p className="mt-1 text-sm text-muted-foreground">Confirm the request details and create the repair order.</p>
       </div>
 
       {/* Error Alert */}
       {error && (
-        <Card className="mb-6 border-destructive/20 bg-destructive/10 text-destructive">
-          <CardContent role="alert" className="flex items-start gap-3 p-4">
+        <Card className="mb-6 border-destructive/20 bg-destructive/10 text-destructive py-6" padding="p-4">
+          <div role="alert" className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
             <div className="text-sm"><p className="font-semibold mb-1">Submission error</p><p>{error}</p></div>
-          </CardContent>
+          </div>
         </Card>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Form Section */}
         <div className="lg:col-span-2">
-          <Card className="border-border/80 shadow-sm">
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold text-foreground mb-6 font-heading">
-                Requisite Details
+          <Card className="border-border/80 py-6" padding="p-6">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground mb-6">
+                Requisite details
               </h2>
 
               <form onSubmit={handleSubmit} className="space-y-6">
@@ -224,14 +224,15 @@ const SubmitPage = () => {
                   </div>
 
                   {detailsError ? (
-                    <Card className="mt-4 border-warning/30 bg-warning/10">
-                      <CardContent className="flex items-start gap-3 p-4 text-sm text-warning-foreground">
+                    <Card
+                      className="mt-4 border-warning/30 bg-warning/10 py-6"
+                      padding="flex items-start gap-3 p-4 text-sm text-warning-foreground"
+                    >
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <p className="font-semibold">SO details not available yet</p>
                         <p className="mt-1">{detailsError}</p>
                       </div>
-                      </CardContent>
                     </Card>
                   ) : soDetails ? (
                     <div className="mt-4 grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
@@ -287,7 +288,7 @@ const SubmitPage = () => {
                     type="text"
                     value={salesOrder}
                     disabled
-                    className="bg-muted opacity-70"
+                    className="bg-muted opacity-70 font-mono tabular-nums"
                   />
                   {fieldErrors.sales_order ? <p className="text-xs text-destructive">{fieldErrors.sales_order}</p> : null}
                 </div>
@@ -349,7 +350,7 @@ const SubmitPage = () => {
                     type="submit"
                     disabled={loading || detailsLoading || bucket.length === 0 || !soDetails}
                     size="lg"
-                    className="w-full"
+                    className="h-12 w-full sm:h-10"
                   >
                     {loading ? (
                       <>
@@ -365,26 +366,24 @@ const SubmitPage = () => {
                   </Button>
                 </div>
               </form>
-            </CardContent>
           </Card>
         </div>
 
         {/* Summary Section */}
         <div className="lg:col-span-1">
-          <Card className="border-border/80 shadow-sm sticky top-6">
-            <CardContent className="p-6">
-              <h2 className="text-xl font-semibold text-foreground mb-5 font-heading">
+          <Card className="border-border/80 sticky top-6 py-6" padding="p-6">
+              <h2 className="text-lg font-semibold tracking-tight text-foreground mb-5">
                 Summary
               </h2>
 
               <div className="space-y-3 mb-6 bg-secondary/30 p-4 rounded-md border border-border">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-muted-foreground">Total Items</span>
-                  <span className="font-semibold text-foreground text-lg">{bucket.length}</span>
+                  <span className="font-semibold font-mono tabular-nums text-foreground text-lg">{bucket.length}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-border/50">
                   <span className="text-muted-foreground">Sales Order</span>
-                  <span className="font-medium text-foreground">{salesOrder || 'N/A'}</span>
+                  <span className="font-medium font-mono tabular-nums text-foreground">{salesOrder || 'N/A'}</span>
                 </div>
                 <div className="flex justify-between items-center text-sm pt-2 border-t border-border/50">
                   <span className="text-muted-foreground">Cabinet</span>
@@ -394,8 +393,8 @@ const SubmitPage = () => {
 
               <div>
                 <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center justify-between">
-                  Items to Submit
-                  <span className="text-xs font-normal text-muted-foreground">{bucket.length} items</span>
+                  Items to submit
+                  <span className="text-xs font-normal text-muted-foreground"><span className="font-mono tabular-nums">{bucket.length}</span> items</span>
                 </h3>
                 <div className="max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
                   {bucket.map((item, index) => (
@@ -404,7 +403,7 @@ const SubmitPage = () => {
                         <span className="font-medium text-foreground break-words leading-tight">
                           {index + 1}. {item.product_name}
                         </span>
-                        <div className="bg-background border border-border px-1.5 py-0.5 rounded text-xs font-bold shrink-0">
+                        <div className="bg-background border border-border px-1.5 py-0.5 rounded text-xs font-bold font-mono tabular-nums shrink-0">
                           x{item.quantity}
                         </div>
                       </div>
@@ -417,7 +416,6 @@ const SubmitPage = () => {
                   ))}
                 </div>
               </div>
-            </CardContent>
           </Card>
         </div>
       </div>

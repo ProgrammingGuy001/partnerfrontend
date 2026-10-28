@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { IoCloudUploadOutline, IoClose, IoDocumentTextOutline } from 'react-icons/io5';
+import { CloudUpload, FileText, X } from 'lucide-react';
 import { formatters } from '@utils/formatters';
 import Button from './Button';
 
@@ -94,7 +94,7 @@ const FileUpload = ({
             ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
           `}
         >
-          <IoCloudUploadOutline
+          <CloudUpload
             aria-hidden="true"
             className={`mx-auto mb-4 ${error ? 'text-destructive' : 'text-accent'
               }`}
@@ -128,7 +128,7 @@ const FileUpload = ({
                 className="w-12 h-12 object-cover rounded"
               />
             ) : (
-              <IoDocumentTextOutline
+              <FileText
                 aria-hidden="true"
                 className="text-accent flex-shrink-0"
                 size={32}
@@ -152,7 +152,7 @@ const FileUpload = ({
             className="ml-2 size-8 p-0 text-muted-foreground hover:text-destructive"
             type="button"
           >
-            <IoClose aria-hidden="true" size={20} />
+            <X aria-hidden="true" size={20} />
           </Button>
         </div>
       )}

@@ -3,7 +3,7 @@ import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import { useBilling, useRequestAdditionalInvoice, useRequestInvoice } from '@hooks/useQueryHooks';
 import { useToast } from '@hooks/useToast';
-import { IoReceiptOutline, IoCheckmarkCircleOutline, IoTimeOutline, IoCloseCircleOutline, IoPrintOutline } from 'react-icons/io5';
+import { CircleCheck, CircleX, Clock, Printer, Receipt } from 'lucide-react';
 import { dashboardApi } from '@api/dashboardApi';
 import StatusBadge from '@components/common/StatusBadge';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
@@ -90,7 +90,7 @@ const BillingSection = ({ job }) => {
   return (
     <Card
       title="Billing"
-      headerRight={<IoReceiptOutline size={18} className="text-muted-foreground" />}
+      headerRight={<Receipt size={18} className="text-muted-foreground" />}
     >
       {error ? <Card className="mb-4 border-warning/30 bg-warning/10" padding="p-3"><p className="text-sm text-warning">Showing saved billing data. {getApiErrorMessage(error)}</p></Card> : null}
       {!invoiceRequest && (
@@ -112,7 +112,7 @@ const BillingSection = ({ job }) => {
       {status === 'pending' && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-warning">
-            <IoTimeOutline size={18} />
+            <Clock size={18} />
             <p className="text-sm font-medium">Invoice request pending admin approval</p>
             <StatusBadge tone="warning">Pending</StatusBadge>
           </div>
@@ -125,7 +125,7 @@ const BillingSection = ({ job }) => {
       {status === 'rejected' && (
         <div className="space-y-3">
           <div className="flex items-start gap-2 text-destructive">
-            <IoCloseCircleOutline size={18} className="mt-0.5 shrink-0" />
+            <CircleX size={18} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-sm font-medium">Invoice request rejected</p>
               {invoiceRequest.rejection_reason && (
@@ -139,7 +139,7 @@ const BillingSection = ({ job }) => {
       {status === 'approved' && (
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-success">
-            <IoCheckmarkCircleOutline size={18} />
+            <CircleCheck size={18} />
             <p className="text-sm font-medium">Invoice approved</p>
             <StatusBadge tone="success">Approved</StatusBadge>
           </div>
@@ -150,7 +150,7 @@ const BillingSection = ({ job }) => {
               onClick={() => handleDownloadInvoice(invoiceRequest.id)}
               disabled={downloadingId === invoiceRequest.id}
             >
-              <IoPrintOutline size={16} />
+              <Printer size={16} />
               {downloadingId === invoiceRequest.id ? 'Downloading...' : 'Download Bill XLSX'}
             </Button>
           </div>
@@ -222,7 +222,7 @@ const BillingSection = ({ job }) => {
                   onClick={() => handleDownloadInvoice(invoice.id)}
                   disabled={downloadingId === invoice.id}
                 >
-                  <IoPrintOutline size={16} />
+                  <Printer size={16} />
                   {downloadingId === invoice.id ? 'Downloading...' : (invoice.invoice_number || `Invoice ${invoice.id}`)}
                 </Button>
               ))}

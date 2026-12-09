@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, LogOut } from 'lucide-react';
+import { Menu, LogOut, Languages } from 'lucide-react';
 import { useUIStore } from '@store/uiStore';
 import { useAuthStore } from '@store/authStore';
 import { useAuth } from '@hooks/useAuth';
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@components/ui/dropdown-menu';
 import Modal from '@components/common/Modal';
+import { chosenLang, switchLanguage } from '@/lib/i18n';
 
 const Header = () => {
   const { toggleSidebar } = useUIStore();
@@ -84,6 +85,11 @@ const Header = () => {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => switchLanguage(chosenLang() === 'hi' ? 'en' : 'hi')} className="cursor-pointer">
+                    <Languages className="mr-2 h-4 w-4" />
+                    <span translate="no">{chosenLang() === 'hi' ? 'Switch to English' : 'हिंदी में बदलें'}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setShowLogoutModal(true)} className="text-destructive focus:text-destructive cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
@@ -98,12 +104,12 @@ const Header = () => {
       <Modal
         isOpen={showLogoutModal}
         onClose={() => setShowLogoutModal(false)}
-        title="Confirm Logout"
+        title="Log out"
         size="sm"
       >
         <div className="text-center">
           <p className="text-muted-foreground mb-6">
-            Are you sure you want to logout?
+            Do you want to log out?
           </p>
           <div className="flex gap-3 justify-center">
             <Button
@@ -116,7 +122,7 @@ const Header = () => {
               variant="danger"
               onClick={handleLogout}
             >
-              Logout
+              Log out
             </Button>
           </div>
         </div>

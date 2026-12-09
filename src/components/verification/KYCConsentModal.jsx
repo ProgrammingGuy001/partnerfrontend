@@ -38,7 +38,7 @@ const KYCConsentModal = ({ open, onAccept, onDecline, type = 'pan' }) => {
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onDecline?.()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
@@ -53,7 +53,7 @@ const KYCConsentModal = ({ open, onAccept, onDecline, type = 'pan' }) => {
           </div>
         </DialogHeader>
 
-        <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <p className="text-sm text-muted-foreground">
             To verify your identity and enable payouts, we need to collect and process the
             following information:

@@ -75,7 +75,7 @@ const FileUpload = ({
         <div
           role="button"
           tabIndex={disabled ? -1 : 0}
-          aria-label={`${label} — click or drag and drop a JPG, PNG, or PDF file (max 5MB)`}
+          aria-label={`${label}: tap to take a photo or choose a file. JPG, PNG or PDF, max 5MB`}
           aria-disabled={disabled}
           onClick={handleClick}
           onKeyDown={handleKeyDown}
@@ -83,8 +83,8 @@ const FileUpload = ({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={`
-            border-2 border-dashed rounded-lg p-8 text-center cursor-pointer
-            transition-all duration-200
+            border-2 border-dashed rounded-lg p-8 text-center cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50
+            motion-safe:transition-all duration-200
                         ${isDragging
               ? 'border-primary bg-primary/10'
               : error
@@ -101,9 +101,9 @@ const FileUpload = ({
             size={48}
           />
           <p className="text-sm font-medium text-foreground mb-1">
-            Click to upload or drag and drop
+            Tap to take a photo or choose a file
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             JPG, PNG or PDF (Max 5MB)
           </p>
 
@@ -149,7 +149,7 @@ const FileUpload = ({
             onClick={onClear}
             disabled={disabled}
             aria-label={`Remove ${file.name}`}
-            className="ml-2 size-8 p-0 text-muted-foreground hover:text-destructive"
+            className="ml-2 size-8 p-0 max-md:min-w-11 text-muted-foreground hover:text-destructive"
             type="button"
           >
             <X aria-hidden="true" size={20} />

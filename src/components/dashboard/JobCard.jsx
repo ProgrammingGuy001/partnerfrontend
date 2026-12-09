@@ -45,9 +45,9 @@ const JobCard = ({ job }) => {
           <span className="font-mono text-base text-muted-foreground tabular-nums">#{job.id}</span>
           <StatusBadge tone={JOB_STATUS_TONE[job.status]}>{JOB_STATUS_LABELS[job.status] || job.status}</StatusBadge>
         </div>
-        <p className="truncate text-lg font-semibold">{job.name || job.customer_name || 'Untitled job'}</p>
+        <p className="line-clamp-2 text-lg font-semibold">{job.name || job.customer_name || 'Untitled job'}</p>
         <div className="flex items-center justify-between gap-3 text-base text-muted-foreground">
-          <span className="min-w-0 truncate capitalize">{details || 'Location not set'}</span>
+          <span className="min-w-0 line-clamp-2 capitalize">{details || 'Location not set'}</span>
           <span className="flex shrink-0 items-center gap-1">
             {!user?.is_internal && job.rate != null && (
               <span className="font-mono text-foreground tabular-nums">{formatters.currency(job.rate)} ·</span>

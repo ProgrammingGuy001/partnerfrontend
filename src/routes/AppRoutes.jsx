@@ -8,6 +8,7 @@ import Card from '@components/common/Card';
 import { authApi } from '../api/authApi';
 import { useAuthStore } from '@store/authStore';
 import LoadingSpinner from '@components/common/LoadingSpinner';
+import ErrorBoundary from '@components/common/ErrorBoundary';
 
 // Pages are split per route: a partner on site loads the screen they opened, not the whole app.
 const RegisterPage = React.lazy(() => import('@pages/auth/RegisterPage'));
@@ -18,12 +19,7 @@ const DashboardPage = React.lazy(() => import('@pages/dashboard/DashboardPage'))
 const JobDetailPage = React.lazy(() => import('@pages/dashboard/JobDetailPage'));
 const NotFoundPage = React.lazy(() => import('@pages/NotFoundPage'));
 const ChecklistPage = React.lazy(() => import('@components/Checklist/ChecklistPage'));
-const SiteRequisitePage = React.lazy(() => import('../pages/SiteRequisitePage'));
-const SiteRequisiteReviewPage = React.lazy(() => import('../pages/SiteRequisiteReviewPage'));
-const HistoryPage = React.lazy(() => import('../pages/HistoryPage'));
-const SiteGRNPage = React.lazy(() => import('../pages/SiteGRNPage'));
 const AttendancePage = React.lazy(() => import('../pages/AttendancePage'));
-const RosterPage = React.lazy(() => import('../pages/RosterPage'));
 
 
 function AppRoutes() {
@@ -47,7 +43,7 @@ function AppRoutes() {
 
   if (sessionError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-4">
         <Card className="w-full max-w-md" padding="p-6 space-y-4">
           <div role="alert">
           <h1 className="text-xl font-semibold">Could not connect</h1>
@@ -62,6 +58,7 @@ function AppRoutes() {
   }
 
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <React.Suspense fallback={<LoadingSpinner message="Loading…" />}>
         <Routes>
@@ -81,12 +78,7 @@ function AppRoutes() {
             path="/dashboard/jobs/:jobId/checklist/:checklistId"
             element={<ChecklistPage />}
           />
-          <Route path="/site-requisite" element={<SiteRequisitePage />} />
-          <Route path="/site-requisite/review" element={<SiteRequisiteReviewPage />} />
-          <Route path="/site-requisite-history" element={<HistoryPage />} />
-          <Route path="/site-grn" element={<SiteGRNPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
-          <Route path="/roster" element={<RosterPage />} />
           <Route path="/daily-report" element={<Navigate to="/attendance" replace />} />
         </Route>
 
@@ -98,6 +90,7 @@ function AppRoutes() {
         </Routes>
       </React.Suspense>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 

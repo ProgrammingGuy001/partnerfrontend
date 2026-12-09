@@ -131,14 +131,14 @@ const TodayCard = () => {
         </div>
 
         <div className="flex flex-col gap-1 text-base text-foreground">
-          <span className="truncate font-semibold">{entry.job?.name}</span>
+          <span className="line-clamp-2 font-semibold">{entry.job?.name}</span>
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="font-mono tabular-nums">{entry.slot_start}–{entry.span_end}</span>
           </span>
           <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
+            <span className="line-clamp-2">
               {entry.job?.service_location || entry.job?.customer_city || 'Location not set'}
             </span>
           </span>
@@ -168,7 +168,7 @@ const TodayCard = () => {
             </Button>
           )}
           {remaining > 0 && (
-            <Link to="/roster" className="py-3 text-center text-base font-semibold text-primary underline-offset-4 hover:underline sm:py-0">
+            <Link to="/attendance" className="py-3 text-center text-base font-semibold text-primary underline-offset-4 hover:underline sm:py-0">
               See {remaining} more today
             </Link>
           )}

@@ -39,8 +39,12 @@ const getPosition = async () => {
   }
 };
 
+const isIOS = () => typeof navigator !== 'undefined'
+  && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 const locationErrorMessage = (err) => {
   if (err?.code === 0) return 'This browser cannot share your location. Open this page in Chrome, then try again.';
+  if (err?.code === 1 && isIOS()) return 'Location is turned off for this site. Open Settings, tap Privacy & Security, then Location Services. Turn it on, tap Safari Websites, choose While Using the App, then tap Try again.';
   if (err?.code === 1) return 'Location is turned off for this site. Tap the icon left of the web address (it looks like two sliders), tap Permissions, turn on Location, then tap Try again.';
   return 'We could not find your location. Turn on Location (GPS) in your phone settings, go near a window or outside, then tap Try again.';
 };
@@ -68,13 +72,13 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [locating, setLocating] = useState(false);
-  const [generalType, setGeneralType] = useState(draft.generalType || 'check_in');
   // Text typed so far survives a reload. Photos and files cannot, so the flow
   // restarts at the photo step and the typed report is waiting at the report step.
   const draftKey = `attendance-draft:${initialRosterEntryId || initialJobId || 'general'}`;
   const [draft] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch { return {}; }
   });
+  const [generalType, setGeneralType] = useState(draft.generalType || 'check_in');
   const [selectedVisitId, setSelectedVisitId] = useState(draft.selectedVisitId ?? null);
   const [stepIndex, setStepIndex] = useState(0);
   const [reportData, setReportData] = useState(() => (draft.reportData ? { ...emptyReport(), ...draft.reportData } : emptyReport()));

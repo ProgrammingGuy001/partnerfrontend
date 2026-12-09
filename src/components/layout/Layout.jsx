@@ -7,7 +7,7 @@ import BottomNav from './BottomNav';
 
 const Layout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-dvh bg-background flex flex-col">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] rounded-md bg-card px-3 py-2 text-sm font-semibold text-foreground shadow-card"

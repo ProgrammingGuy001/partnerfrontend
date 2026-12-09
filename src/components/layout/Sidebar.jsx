@@ -1,28 +1,21 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { House, CircleCheck, X, FileText, Camera, Package, CalendarDays } from 'lucide-react';
+import { House, CircleCheck, X, Camera } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { useUIStore } from '@store/uiStore';
 import { isAccountReady } from '@utils/account';
 import Button from '@components/common/Button';
 
+// The partner app does three things: jobs, check in/out, and account setup.
 const groups = [
-  { title: null, items: [{ name: 'Home', path: '/dashboard', icon: House }] },
   {
-    title: 'At the site',
+    title: null,
     items: [
+      { name: 'My jobs', path: '/dashboard', icon: House },
       { name: 'Check in/out', path: '/attendance', icon: Camera },
-      { name: 'My schedule', path: '/roster', icon: CalendarDays },
+      { name: 'Account setup', path: '/verification', icon: CircleCheck },
     ],
   },
-  {
-    title: 'Materials',
-    items: [
-      { name: 'Order materials', path: '/site-requisite', icon: FileText },
-      { name: 'Materials received', path: '/site-grn', icon: Package },
-    ],
-  },
-  { title: 'My account', items: [{ name: 'Account setup', path: '/verification', icon: CircleCheck }] },
 ];
 
 const Sidebar = () => {
@@ -62,12 +55,12 @@ const Sidebar = () => {
           </Button>
         </div>
 
-        {!ready && <p className="px-5 py-4 text-base text-muted-foreground">Finish account setup to open your jobs and schedule.</p>}
+        {!ready && <p className="px-5 py-4 text-base text-muted-foreground">Finish account setup to open your jobs.</p>}
         {ready && <div className="pt-3" />}
 
         <nav className="flex-1 overflow-y-auto px-3">
           {groups.map((group) => {
-            const items = group.items.filter((item) => ready || item.path === '/verification');
+            const items = group.items.filter((item) => ready || item.path !== '/dashboard');
             if (items.length === 0) return null;
             return (
               <div key={group.title || 'home'} className="mb-3">

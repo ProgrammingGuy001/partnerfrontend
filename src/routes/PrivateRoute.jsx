@@ -24,11 +24,11 @@ function PrivateRoute() {
     return <Navigate to="/login" replace />;
   }
 
-  // 2) Allow verification page without redirect
-  const isVerificationPage = location.pathname === "/verification";
+  // 2) Account setup and check in/out open before every verification step is done.
+  const isOpenPage = location.pathname === "/verification" || location.pathname === "/attendance";
 
-  // 3) If user is not fully verified and NOT on verification page, redirect to verification
-  if (!isVerificationPage && user) {
+  // 3) Anything else waits for full verification
+  if (!isOpenPage && user) {
     const isFullyVerified =
       user.is_verified === true &&
       user.is_pan_verified === true &&

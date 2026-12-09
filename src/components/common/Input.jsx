@@ -53,7 +53,7 @@ const Input = forwardRef(
             type={type}
             disabled={disabled}
             required={required}
-            className={`ds-input ${errorClass} ${paddingLeft} ${paddingRight} ${className}`}
+            className={`ds-input min-h-11 text-base md:text-sm ${errorClass} ${paddingLeft} ${paddingRight} ${className}`}
             aria-invalid={!!error}
             aria-describedby={describedBy}
             {...props}

@@ -70,7 +70,7 @@ const OTPPage = () => {
   const otpComplete = /^\d{6}$/.test(useWatch({ control, name: 'otp' }));
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <Card>
           <AuthHeader

@@ -12,8 +12,6 @@ import StatusBadge from '@components/common/StatusBadge';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@components/ui/dialog';
-import BillingSection from '@components/dashboard/BillingSection';
-import { useAuthStore } from '@store/authStore';
 import { dashboardApi } from '@api/dashboardApi';
 import {
   DOCUMENT_LABELS,
@@ -39,8 +37,6 @@ const JobDetailPage = () => {
   const todayEntry = pickVisit(collapseRosterVisits(roster?.entries || []), '', id);
   const [uploadingDocument, setUploadingDocument] = React.useState(null);
   const [confirmFinish, setConfirmFinish] = React.useState(false);
-  const user = useAuthStore((s) => s.user);
-  const isExternalIP = user?.is_internal === false;
 
   React.useEffect(() => {
     if (jobError) {
@@ -181,10 +177,10 @@ const JobDetailPage = () => {
                   <Button
                     key={checklist.id}
                     variant={checklist.id === nextChecklistId ? 'primary' : 'outline'}
-                    className="h-14 w-full justify-between text-lg"
+                    className="h-auto min-h-14 w-full justify-between whitespace-normal py-2 text-lg"
                     onClick={() => navigate(`/dashboard/jobs/${job.id}/checklist/${checklist.id}`)}
                   >
-                    <span className="truncate">{checklist.name}</span>
+                    <span className="min-w-0 break-words text-left">{checklist.name}</span>
                     <span className="shrink-0">
                       {isDone ? 'Done' : hasCounts ? `${checklist.done_count} of ${checklist.total_count} done` : 'Open'}
                     </span>
@@ -270,7 +266,6 @@ const JobDetailPage = () => {
         <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-foreground">More details</summary>
         <div className="mt-3 space-y-6">
           <JobDetails job={job} />
-          {isExternalIP && <BillingSection job={job} />}
         </div>
       </details>
 

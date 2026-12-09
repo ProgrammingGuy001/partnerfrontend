@@ -132,6 +132,8 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
                 id="accountNumber"
                 name="accountNumber"
                 type="text"
+                inputMode="numeric"
+                autoComplete="off"
                 placeholder="Enter your account number"
                 value={formData.accountNumber}
                 onChange={handleChange}
@@ -152,6 +154,9 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
                 value={formData.ifsc}
                 onChange={handleChange}
                 maxLength={11}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
                 required
                 className={errors.ifsc ? 'border-destructive focus-visible:ring-destructive' : ''}
               />

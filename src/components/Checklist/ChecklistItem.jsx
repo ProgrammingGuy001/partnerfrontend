@@ -123,7 +123,7 @@ const ChecklistItem = ({ item }) => {
           rows={2}
           aria-label={`Note for ${item.text}`}
           placeholder="Write a short note"
-          className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground"
+          className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         />
 
         {!item.checked && (

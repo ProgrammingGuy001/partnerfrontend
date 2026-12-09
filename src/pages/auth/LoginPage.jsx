@@ -30,7 +30,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
         <Card>
           <AuthHeader
@@ -71,7 +71,7 @@ const LoginPage = () => {
               New here?{' '}
               <Link
                 to="/register"
-                className="text-primary font-medium hover:underline"
+                className="-my-3 inline-block py-3 text-primary font-medium hover:underline"
               >
                 Create account
               </Link>

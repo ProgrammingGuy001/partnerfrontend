@@ -2,11 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App.jsx'
+import LanguageGate from './components/common/LanguageGate'
 import './index.css'
 import { useAuthStore } from './store/authStore'
 import useChecklistStore from './store/checklistStore'
 import { useDashboardStore } from './store/dashboardStore'
-import useRequisiteStore from './store/requisiteStore'
 import { useVerificationStore } from './store/verificationStore'
 
 const queryClient = new QueryClient({
@@ -30,7 +30,6 @@ useAuthStore.subscribe((state, previous) => {
     queryClient.clear();
     useChecklistStore.getState().resetStore();
     useDashboardStore.getState().resetDashboard();
-    useRequisiteStore.getState().clearBucket();
     useVerificationStore.getState().resetVerification();
   }
 });
@@ -38,7 +37,9 @@ useAuthStore.subscribe((state, previous) => {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <LanguageGate>
+        <App />
+      </LanguageGate>
     </QueryClientProvider>
   </StrictMode>,
 )

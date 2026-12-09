@@ -90,6 +90,9 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
               value={pan}
               onChange={handleChange}
               maxLength={10}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
               required
               className={error ? 'border-destructive focus-visible:ring-destructive' : ''}
             />

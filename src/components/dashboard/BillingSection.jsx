@@ -82,7 +82,7 @@ const BillingSection = ({ job }) => {
     return (
       <Card title="Billing">
         <p className="mb-3 text-sm text-destructive">{getApiErrorMessage(error)}</p>
-        <Button variant="secondary" size="sm" onClick={() => refetch()}>Retry</Button>
+        <Button variant="secondary" size="sm" className="h-12 text-base" onClick={() => refetch()}>Retry</Button>
       </Card>
     );
   }
@@ -100,7 +100,7 @@ const BillingSection = ({ job }) => {
           </p>
           <Button
             variant="primary"
-            size="sm"
+            size="sm" className="h-12 text-base"
             onClick={handleRequest}
             disabled={isPending}
           >
@@ -113,7 +113,7 @@ const BillingSection = ({ job }) => {
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-warning">
             <Clock size={18} />
-            <p className="text-sm font-medium">Invoice request pending admin approval</p>
+            <p className="text-sm font-medium">Invoice request waiting for your supervisor to approve</p>
             <StatusBadge tone="warning">Pending</StatusBadge>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -146,7 +146,7 @@ const BillingSection = ({ job }) => {
           <div className="flex justify-end">
             <Button
               variant="outline"
-              size="sm"
+              size="sm" className="h-12 text-base"
               onClick={() => handleDownloadInvoice(invoiceRequest.id)}
               disabled={downloadingId === invoiceRequest.id}
             >
@@ -167,7 +167,7 @@ const BillingSection = ({ job }) => {
       {invoiceRequest && status !== 'pending' && (
         <div className="mt-4 border-t border-border pt-4">
           {!showAdditionalForm ? (
-            <Button variant="outline" size="sm" onClick={() => setShowAdditionalForm(true)}>
+            <Button variant="outline" size="sm" className="h-12 text-base" onClick={() => setShowAdditionalForm(true)}>
               {status === 'rejected' ? 'Request again' : 'Request another invoice'}
             </Button>
           ) : (
@@ -198,10 +198,10 @@ const BillingSection = ({ job }) => {
                 {fieldErrors.notes ? <span className="text-xs text-destructive">{fieldErrors.notes}</span> : null}
               </label>
               <div className="flex gap-2">
-                <Button size="sm" onClick={handleAdditionalRequest} disabled={isAdditionalPending}>
+                <Button size="sm" className="h-12 text-base" onClick={handleAdditionalRequest} disabled={isAdditionalPending}>
                   {isAdditionalPending ? 'Submitting…' : 'Submit request'}
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setShowAdditionalForm(false)} disabled={isAdditionalPending}>Cancel</Button>
+                <Button size="sm" className="h-12 text-base" variant="secondary" onClick={() => setShowAdditionalForm(false)} disabled={isAdditionalPending}>Cancel</Button>
               </div>
             </div>
           )}
@@ -218,7 +218,7 @@ const BillingSection = ({ job }) => {
                 <Button
                   key={invoice.id}
                   variant="outline"
-                  size="sm"
+                  size="sm" className="h-12 text-base"
                   onClick={() => handleDownloadInvoice(invoice.id)}
                   disabled={downloadingId === invoice.id}
                 >

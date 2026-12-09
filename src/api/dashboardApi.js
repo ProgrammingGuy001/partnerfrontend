@@ -41,15 +41,7 @@ export const dashboardApi = {
     };
   },
 
-  requestStartOtp: generated.requestStartOtp,
-
-  verifyStartOtp: (jobId, otp, notes) => generated.verifyStartOtp(jobId, { otp, notes }),
-
   startJob: (jobId, notes) => generated.startJob(jobId, { notes }),
-
-  requestEndOtp: generated.requestEndOtp,
-
-  verifyEndOtp: (jobId, otp, notes, documents = {}) => generated.verifyEndOtp(jobId, { otp, notes, ...documents }),
 
   finishJob: (jobId, notes, documents = {}) => generated.finishJob(jobId, { notes, ...documents }),
 

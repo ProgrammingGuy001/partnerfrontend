@@ -2,22 +2,22 @@ import { z } from 'zod';
 
 const phoneSchema = z
   .string()
-  .min(1, 'Phone number is required')
+  .min(1, 'Type your mobile number')
   .transform((value) => value.replace(/[\s()+-]/g, ''))
   .transform((value) => value.length === 12 && value.startsWith('91') ? value.slice(2) : value)
-  .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit mobile number'));
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Type all 10 digits of your mobile number'));
 
 const nameSchema = z
   .string()
-  .min(1, 'This field is required')
-  .min(2, 'Must be at least 2 characters')
-  .max(50, 'Must be 50 characters or less')
-  .regex(/^[a-zA-Z\s'-]+$/, 'Only letters, spaces, hyphens and apostrophes allowed');
+  .min(1, 'Type your name')
+  .min(2, 'Type at least 2 letters')
+  .max(50, 'Use 50 letters or fewer')
+  .regex(/^[a-zA-Z\s'-]+$/, 'Use letters only');
 
 const pincodeSchema = z
   .string()
-  .min(1, 'Pincode is required')
-  .regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode');
+  .min(1, 'Type your pincode')
+  .regex(/^[1-9]\d{5}$/, 'Type all 6 digits of your pincode');
 
 export const loginSchema = z.object({
   phoneNumber: phoneSchema,
@@ -27,7 +27,7 @@ export const registerSchema = z.object({
   phoneNumber: phoneSchema,
   firstName: nameSchema,
   lastName: nameSchema,
-  city: z.string().min(1, 'City is required').max(100, 'City name is too long'),
+  city: z.string().min(1, 'Type your city').max(100, 'Use a shorter city name'),
   pincode: pincodeSchema,
   isInternal: z.boolean().optional().default(false),
 });
@@ -35,6 +35,6 @@ export const registerSchema = z.object({
 export const otpSchema = z.object({
   otp: z
     .string()
-    .length(6, 'OTP must be exactly 6 digits')
-    .regex(/^\d{6}$/, 'OTP must contain only digits'),
+    .length(6, 'Type all 6 digits')
+    .regex(/^\d{6}$/, 'Use numbers only'),
 });

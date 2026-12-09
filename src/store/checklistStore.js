@@ -8,10 +8,7 @@ import { getApiErrorMessage } from '../api/apiErrors';
  * Zustand Store for Checklist Management
  * 
  * Features:
- * - Optimistic updates for instant UI feedback
- * - Batch update tracking
- * - Automatic state synchronization
- * - Error handling with rollback
+ * - Each item saves on its own (optimistic, a failure only reverts that item)
  */
 
 const useChecklistStore = create(
@@ -40,13 +37,6 @@ const useChecklistStore = create(
       error: null,
       warning: null,
       
-      // Dirty tracking for batch updates
-      dirtyItems: new Set(),
-      pendingChanges: new Map(), // itemId -> changes object
-      
-      // Backup for rollback on error
-      itemsBackup: [],
-      
       // ==================== Actions ====================
       
       /**
@@ -71,9 +61,6 @@ const useChecklistStore = create(
             jobId: data.job_id,
             jobTitle: data.job_title,
             isLoading: false,
-            // Clear dirty state on fresh fetch
-            dirtyItems: new Set(),
-            pendingChanges: new Map(),
           });
         } catch (error) {
           set({
@@ -85,165 +72,44 @@ const useChecklistStore = create(
       },
       
       /**
-       * Update a single item (optimistic)
-       * Changes are tracked but not saved until saveChanges() is called
+       * Save one item. The change shows at once; if the save fails only this
+       * item's changed fields go back, so other items are never affected.
        */
-      updateItem: (itemId, changes) => {
-        const { items, pendingChanges, dirtyItems } = get();
-        
-        // Create backup before first change
-        if (dirtyItems.size === 0) {
-          set({ itemsBackup: [...items] });
-        }
-        
-        // Update items array (optimistic)
-        const updatedItems = items.map(item => {
-          if (item.id === itemId) {
-            return { ...item, ...changes };
-          }
-          return item;
-        });
-        
-        // Track changes
-        const newDirtyItems = new Set(dirtyItems);
-        newDirtyItems.add(itemId);
-        
-        const newPendingChanges = new Map(pendingChanges);
-        const existingChanges = newPendingChanges.get(itemId) || {};
-        newPendingChanges.set(itemId, { ...existingChanges, ...changes });
-        
-        // Recalculate stats
-        const newStats = calculateStats(updatedItems);
-        
-        set({
-          items: updatedItems,
-          dirtyItems: newDirtyItems,
-          pendingChanges: newPendingChanges,
-          stats: newStats,
-        });
-      },
-      
-      /**
-       * Save all pending changes (batch update)
-       */
-//       /**
+      saveItem: async (itemId, changes) => {
+        const { jobId, checklist, items } = get();
+        const before = items.find((item) => item.id === itemId);
+        if (!before) return;
 
-saveChanges: async () => {
-  const { jobId, checklist, pendingChanges, items, itemsBackup } = get();
-  
-  if (pendingChanges.size === 0) {
-    return;
-  }
-  
-  // Validate all items being checked require photo and notes
-  for (const [id, changes] of pendingChanges.entries()) {
-    if (changes.checked === true) {
-      const item = items.find(i => i.id === Number.parseInt(id));
-      if (!item?.document_link) {
-        const errorMsg = `Item "${item?.text || 'Unknown'}" requires a photo before it can be marked complete.`;
-        set({ error: errorMsg });
-        throw new Error(errorMsg);
-      }
-      if (!item?.comment?.trim()) {
-        const errorMsg = `Item "${item?.text || 'Unknown'}" requires notes/comment before it can be marked complete.`;
-        set({ error: errorMsg });
-        throw new Error(errorMsg);
-      }
-    }
-  }
-  
-  set({ isSaving: true, error: null, warning: null });
-  
-  const updates = Array.from(pendingChanges.entries()).map(([id, changes]) => ({
-    checklist_item_id: id,
-    ...changes,
-  }));
-  
-  try {
-    const response = await checklistApi.batchUpdate(
-      jobId,
-      checklist.id,
-      { updates }
-    );
-    set({
-      items: items,  // Keep current items (already updated optimistically)
-      stats: {
-        totalItems: response.total_items,
-        checkedCount: response.checked_count,
-        pendingCount: response.pending_count,
-        approvedCount: response.approved_count,
-        completionPercentage: response.completion_percentage
-      },
-      dirtyItems: new Set(),
-      pendingChanges: new Map(),
-      itemsBackup: [],
-      isSaving: false,
-      warning: response.partial_failure ? response.partial_error : null,
-    });
-    
-    return response;
-  } catch (error) {
-    // Rollback on error
-    set({
-      items: itemsBackup,
-      stats: calculateStats(itemsBackup),
-      dirtyItems: new Set(),
-      pendingChanges: new Map(),
-      error: getApiErrorMessage(error),
-      isSaving: false,
-    });
-    throw error;
-  }
-},
+        const patch = (fields) => {
+          const next = get().items.map((item) => (item.id === itemId ? { ...item, ...fields } : item));
+          set({ items: next, stats: calculateStats(next) });
+        };
 
-      
-      /**
-       * Discard all pending changes
-       */
-      discardChanges: () => {
-        const { itemsBackup } = get();
-        
-        if (itemsBackup.length > 0) {
-          set({
-            items: itemsBackup,
-            stats: calculateStats(itemsBackup),
-            dirtyItems: new Set(),
-            pendingChanges: new Map(),
-            itemsBackup: [],
+        patch(changes);
+        try {
+          const response = await checklistApi.batchUpdate(jobId, checklist.id, {
+            updates: [{ checklist_item_id: itemId, ...changes }],
           });
+          set({
+            stats: {
+              totalItems: response.total_items,
+              checkedCount: response.checked_count,
+              pendingCount: response.pending_count,
+              approvedCount: response.approved_count,
+              completionPercentage: response.completion_percentage,
+            },
+          });
+          return response;
+        } catch (error) {
+          patch(Object.fromEntries(Object.keys(changes).map((key) => [key, before[key]])));
+          throw error;
         }
       },
-      
-      /**
-       * Toggle checkbox for an item
-       */
-      toggleCheckbox: (itemId) => {
-        const { items } = get();
-        const item = items.find(i => i.id === itemId);
-        
-        if (item) {
-          get().updateItem(itemId, { checked: !item.checked });
-        }
-      },
-      
-      /**
-       * Update item status
-       */
-      updateStatus: (itemId, status) => {
-        get().updateItem(itemId, { status });
-      },
-      
-      /**
-       * Update item comment
-       */
-      updateComment: (itemId, comment) => {
-        get().updateItem(itemId, { comment });
-      },
-      
+
       /**
        * Upload document for an item
        */
-      uploadDocument: async (itemId, file, comment = null) => {
+      uploadDocument: async (itemId, file, comment = null, onUploaded = null) => {
         const { jobId, checklist } = get();
         
         set({ isSaving: true, error: null, warning: null });
@@ -254,7 +120,8 @@ saveChanges: async () => {
             checklist.id,
             itemId,
             file,
-            comment
+            comment,
+            onUploaded
           );
           
           // Update the specific item with new document link
@@ -299,20 +166,6 @@ saveChanges: async () => {
       },
       
       /**
-       * Check if there are unsaved changes
-       */
-      hasUnsavedChanges: () => {
-        return get().dirtyItems.size > 0;
-      },
-      
-      /**
-       * Get count of unsaved changes
-       */
-      getUnsavedCount: () => {
-        return get().dirtyItems.size;
-      },
-      
-      /**
        * Clear error
        */
       clearError: () => {
@@ -339,9 +192,6 @@ saveChanges: async () => {
           isSaving: false,
           error: null,
           warning: null,
-          dirtyItems: new Set(),
-          pendingChanges: new Map(),
-          itemsBackup: [],
         });
       },
     }),
@@ -397,7 +247,5 @@ export const useStats = () => useChecklistStore(state => state.stats);
 export const useIsLoading = () => useChecklistStore(state => state.isLoading);
 export const useIsSaving = () => useChecklistStore(state => state.isSaving);
 export const useError = () => useChecklistStore(state => state.error);
-export const useHasUnsavedChanges = () => useChecklistStore(state => state.hasUnsavedChanges());
-export const useUnsavedCount = () => useChecklistStore(state => state.getUnsavedCount());
 
 export default useChecklistStore;

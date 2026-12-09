@@ -23,7 +23,6 @@ const SiteRequisiteReviewPage = React.lazy(() => import('../pages/SiteRequisiteR
 const HistoryPage = React.lazy(() => import('../pages/HistoryPage'));
 const SiteGRNPage = React.lazy(() => import('../pages/SiteGRNPage'));
 const AttendancePage = React.lazy(() => import('../pages/AttendancePage'));
-const DailyReportPage = React.lazy(() => import('../pages/DailyReportPage'));
 const RosterPage = React.lazy(() => import('../pages/RosterPage'));
 
 
@@ -48,8 +47,8 @@ function AppRoutes() {
 
   if (sessionError) {
     return (
-      <div className="auth-page">
-        <Card className="auth-container" padding="p-6 space-y-4">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md" padding="p-6 space-y-4">
           <div role="alert">
           <h1 className="text-xl font-semibold">Could not connect</h1>
           <p>Check your internet connection, then try again. You do not need to register again.</p>
@@ -88,7 +87,7 @@ function AppRoutes() {
           <Route path="/site-grn" element={<SiteGRNPage />} />
           <Route path="/attendance" element={<AttendancePage />} />
           <Route path="/roster" element={<RosterPage />} />
-          <Route path="/daily-report" element={<DailyReportPage />} />
+          <Route path="/daily-report" element={<Navigate to="/attendance" replace />} />
         </Route>
 
         {/* Default Redirect */}

@@ -9,13 +9,18 @@ import { useAuthStore } from '@store/authStore';
 import { verificationApi } from '@api/verificationApi';
 import { VERIFICATION_STEPS } from '@utils/constants';
 import Button from '@components/common/Button';
+import Modal from '@components/common/Modal';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '@hooks/useToast';
 import { getApiErrorMessage } from '@api/apiErrors';
 
 const VerificationPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const toast = useToast();
+  const navigate = useNavigate();
   const hasFetched = useRef(false);
 
   const {
@@ -28,6 +33,7 @@ const VerificationPage = () => {
     setCurrentStep,
     setVerificationStatus,
     nextStep,
+    resetVerification,
   } = useVerificationStore();
 
   useEffect(() => {
@@ -66,6 +72,24 @@ const VerificationPage = () => {
       toast.error(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const deleteData = async () => {
+    setDeleting(true);
+    try {
+      await verificationApi.deleteVerificationData();
+      resetVerification();
+      const { user, setUser } = useAuthStore.getState();
+      setUser({ ...user, is_pan_verified: false, is_bank_details_verified: false, is_id_verified: false });
+      setConfirmDelete(false);
+      toast.success('Your details were deleted');
+      navigate('/verification', { replace: true });
+      await fetchVerificationStatus();
+    } catch (deleteError) {
+      toast.error(getApiErrorMessage(deleteError));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -141,6 +165,22 @@ const VerificationPage = () => {
           />
         )}
       </div>
+
+      <div className="mt-12 border-t pt-6">
+        <Button variant="outline" className="h-12 text-base text-destructive" onClick={() => setConfirmDelete(true)}>
+          Delete my PAN and bank details
+        </Button>
+      </div>
+
+      <Modal isOpen={confirmDelete} onClose={() => !deleting && setConfirmDelete(false)} title="Delete your details?" size="sm">
+        <p className="mb-6 text-base text-foreground">
+          This deletes your PAN and bank details. You will need to verify again.
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button variant="outline" className="h-12 text-base" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancel</Button>
+          <Button variant="danger" className="h-12 text-base" onClick={deleteData} loading={deleting} loadingLabel="Deleting…">Delete</Button>
+        </div>
+      </Modal>
     </div>
   );
 };

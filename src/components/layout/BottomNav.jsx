@@ -1,19 +1,18 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Camera, ClipboardCheck, Ellipsis, House, Package } from 'lucide-react';
+import { Camera, Ellipsis, House, Package } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { useUIStore } from '@store/uiStore';
 import { isAccountReady } from '@utils/account';
 
-// Phone-only shortcuts to the four most-used screens; "More" opens the full menu.
+// Phone-only: three main tabs; "More" opens the full menu.
 const TABS = [
   { label: 'Home', path: '/dashboard', icon: House },
-  { label: 'Check in', path: '/attendance', icon: Camera },
-  { label: 'Materials', path: '/site-requisite', icon: ClipboardCheck },
-  { label: 'Deliveries', path: '/site-grn', icon: Package },
+  { label: 'Check in/out', path: '/attendance', icon: Camera },
+  { label: 'Order materials', path: '/site-requisite', icon: Package },
 ];
 
-const tabClass = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground';
+const tabClass = 'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-center text-sm font-medium leading-tight text-muted-foreground';
 const pillClass = 'flex h-8 w-14 items-center justify-center rounded-full';
 
 const BottomNav = () => {

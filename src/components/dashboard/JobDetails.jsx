@@ -1,169 +1,84 @@
 import React from 'react';
 import Card from '@components/common/Card';
-import { formatters } from '@utils/formatters';
-import { useToast } from '@hooks/useToast';
-import { useAuthStore } from '@/store/authStore';
 import Button from '@components/common/Button';
-import {
-  Banknote,
-  Calendar,
-  Copy,
-  FileText,
-  Map,
-  MapPin,
-  Paperclip,
-  Ruler,
-  User,
-} from 'lucide-react';
+import { formatters } from '@utils/formatters';
+import { useAuthStore } from '@/store/authStore';
+import { MapPin, Phone } from 'lucide-react';
 
-const JobDetails = ({ job }) => {
-  const toast = useToast();
-  const user = useAuthStore((state) => state.user);
-  const isInternal = user?.is_internal;
+const addressOf = (job) =>
+  [job.address_line_1, job.address_line_2, job.city, job.state, job.pincode].filter(Boolean).join(', ');
 
-  const copyToClipboard = async (value, label) => {
-    if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label} copied`);
-    } catch {
-      toast.error(`Failed to copy ${label.toLowerCase()}`);
-    }
-  };
-
-  const details = [
-    {
-      label: 'Customer',
-      value: job.customer_name || 'N/A',
-      icon: User,
-    },
-    {
-      label: 'Job Type',
-      value: job.type || 'N/A',
-      icon: FileText,
-    },
-    {
-      label: 'Address',
-      value: (
-        <Button
-          variant="ghost"
-          type="button"
-          className="h-auto justify-start whitespace-normal p-0 text-left break-words hover:text-primary"
-          title={[job.address_line_1, job.address_line_2, job.city, job.state, job.pincode].filter(Boolean).join(', ')}
-          onClick={() => copyToClipboard([job.address_line_1, job.address_line_2, job.city, job.state, job.pincode].filter(Boolean).join(', '), 'Address')}
-        >
-          {[job.address_line_1, job.address_line_2].filter(Boolean).join(', ') || 'N/A'}
-          {(job.city || job.state || job.pincode) && (
-            <>
-              <br />
-              <span className="text-xs text-muted-foreground">
-                {[job.city, job.state, job.pincode].filter(Boolean).join(', ')}
-              </span>
-            </>
-          )}
-        </Button>
-      ),
-      icon: MapPin,
-    },
-    {
-      label: 'Size',
-      value: job.size || 'N/A',
-      icon: Ruler,
-    },
-    ...(!isInternal ? [{
-      label: 'Rate',
-      value: <span className="font-mono tabular-nums">{formatters.currency(job.rate)}</span>,
-      icon: Banknote,
-    }] : []),
-    {
-      label: 'Google Map Link',
-      value: job.google_map_link ? (
-        <a
-          href={job.google_map_link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          <Map size={14} />
-          Open location
-        </a>
-      ) : 'N/A',
-      icon: MapPin,
-    },
-    {
-      label: 'Start Date',
-      value: formatters.date(job.start_date) || 'N/A',
-      icon: Calendar,
-    },
-    {
-      label: 'Delivery Date',
-      value: formatters.date(job.delivery_date) || 'N/A',
-      icon: Calendar,
-    },
-    ...(job.drawing_document_link ? [{
-      label: 'Job Drawing',
-      value: (
-        <a
-          href={job.drawing_document_link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
-        >
-          Open drawing
-        </a>
-      ),
-      icon: Paperclip,
-    }] : []),
-  ];
+// Top of the job screen: who to see, where to go, who to call.
+export const JobContact = ({ job }) => {
+  const address = addressOf(job);
+  const mapsUrl = job.google_map_link
+    || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null);
 
   return (
-    <Card title="Job details" padding="p-4 sm:p-6">
+    <Card padding="p-4">
       <div className="space-y-4">
-        {/* Name and status live in the page header; this card lists the working facts. */}
-        <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          {details.map((detail, index) => (
-            <div
-              key={index}
-              className="flex items-start gap-3 border-b py-3 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
-            >
-              <detail.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground mb-1">
-                  {detail.label}
-                </p>
-                <div className="text-sm font-medium text-foreground break-words">
-                  {detail.value}
-                </div>
-              </div>
-              {detail.label === 'Address' && (job.address_line_1 || job.address_line_2 || job.city) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={() => copyToClipboard([job.address_line_1, job.address_line_2, job.city, job.state, job.pincode].filter(Boolean).join(', '), 'Address')}
-                  className="size-11 p-0 text-muted-foreground hover:text-foreground sm:size-8"
-                  aria-label="Copy address"
-                  title="Copy address"
-                >
-                  <Copy size={16} />
-                </Button>
-              )}
-            </div>
-          ))}
+        <div>
+          <p className="text-sm text-muted-foreground">Customer</p>
+          <p className="text-xl font-semibold text-foreground">{job.customer_name || 'Name not added'}</p>
         </div>
-
-        {job.description && (
-          <div className="pt-4 border-t border-border">
-            <h4 className="text-sm font-medium text-foreground mb-2">
-              Description
-            </h4>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-              {job.description}
-            </p>
-          </div>
-        )}
+        <div>
+          <p className="text-sm text-muted-foreground">Address</p>
+          <p className="text-lg text-foreground break-words">{address || 'Address not added'}</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {mapsUrl && (
+            <Button asChild variant="outline" className="h-12 text-base">
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                <MapPin className="size-5" aria-hidden="true" />
+                Open in Maps
+              </a>
+            </Button>
+          )}
+          {job.customer_phone ? (
+            <Button asChild variant="outline" className="h-12 text-base">
+              <a href={`tel:${job.customer_phone}`} aria-label={`Call customer ${job.customer_phone}`}>
+                <Phone className="size-5" aria-hidden="true" />
+                Call {job.customer_phone}
+              </a>
+            </Button>
+          ) : (
+            <p className="text-base text-muted-foreground">No phone number added</p>
+          )}
+        </div>
       </div>
     </Card>
+  );
+};
+
+// Secondary facts, shown inside "More details".
+const JobDetails = ({ job }) => {
+  const isInternal = useAuthStore((state) => state.user?.is_internal);
+  const rows = [
+    ['Job number', `#${job.id}`],
+    ['Job type', job.type?.replaceAll('_', ' ')],
+    ['Size', job.size],
+    ['Start date', job.start_date && formatters.date(job.start_date)],
+    ['Due date', job.delivery_date && formatters.date(job.delivery_date)],
+    ...(!isInternal ? [['Rate', job.rate != null && formatters.currency(job.rate)]] : []),
+  ].filter(([, value]) => value);
+
+  return (
+    <div className="space-y-4">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-base font-medium capitalize text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {job.drawing_document_link && (
+        <Button asChild variant="outline" className="h-12 text-base">
+          <a href={job.drawing_document_link} target="_blank" rel="noopener noreferrer">Open drawing</a>
+        </Button>
+      )}
+      {job.description && <p className="whitespace-pre-wrap text-base text-muted-foreground">{job.description}</p>}
+    </div>
   );
 };
 

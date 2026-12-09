@@ -4,7 +4,9 @@ import toast from 'react-hot-toast';
  * Custom hook for toast notifications
  * Wraps react-hot-toast with custom styling and options
  */
-export const useToast = () => {
+// Module-level: the hook returns the same object every render, so
+// effects that list `toast` as a dependency do not re-fire.
+const createToastApi = () => {
   const showSuccess = (message, options = {}) => {
     toast.success(message, {
       duration: 3000,
@@ -65,3 +67,7 @@ export const useToast = () => {
     promise: showPromise,
   };
 };
+
+const toastApi = createToastApi();
+
+export const useToast = () => toastApi;

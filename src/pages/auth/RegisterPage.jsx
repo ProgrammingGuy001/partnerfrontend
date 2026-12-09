@@ -38,34 +38,36 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <Card className="auth-card">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <Card>
           <AuthHeader
-            title="Create account"
-            subtitle="Complete your details to get started"
+            title="Create your account"
+            subtitle="Fill 5 boxes. We will then send a code by SMS."
           />
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <Input
-              label="Phone Number"
+              label="Mobile number"
               id="phoneNumber"
               type="tel"
-              placeholder="Enter 10-digit phone number"
+              placeholder="10-digit mobile number"
               error={errors.phoneNumber?.message}
-              helperText="With or without +91. We will send a sign-in code to this number."
               required
+              autoFocus
+              className="h-12 text-lg"
               maxLength={20}
               autoComplete="tel-national"
               inputMode="numeric"
               {...register('phoneNumber')}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-4">
               <Input
-                label="First Name"
+                label="First name"
                 id="firstName"
                 type="text"
                 placeholder="First name"
+                className="h-12 text-lg"
                 error={errors.firstName?.message}
                 required
                 autoComplete="given-name"
@@ -73,10 +75,11 @@ const RegisterPage = () => {
               />
 
               <Input
-                label="Last Name"
+                label="Last name"
                 id="lastName"
                 type="text"
                 placeholder="Last name"
+                className="h-12 text-lg"
                 error={errors.lastName?.message}
                 required
                 autoComplete="family-name"
@@ -88,7 +91,8 @@ const RegisterPage = () => {
               label="City"
               id="city"
               type="text"
-              placeholder="Enter your city"
+              placeholder="Your city"
+                className="h-12 text-lg"
               error={errors.city?.message}
               required
               autoComplete="address-level2"
@@ -99,7 +103,8 @@ const RegisterPage = () => {
               label="Pincode"
               id="pincode"
               type="text"
-              placeholder="Enter 6-digit pincode"
+              placeholder="6-digit pincode"
+                className="h-12 text-lg"
               error={errors.pincode?.message}
               required
               maxLength={6}
@@ -113,22 +118,22 @@ const RegisterPage = () => {
               variant="primary"
               size="lg"
               fullWidth
-              className="h-12 sm:h-10"
+              className="h-12 text-base"
               loading={isSubmitting}
               loadingLabel="Creating account…"
             >
-              Register
+              Create account
             </Button>
           </form>
 
           <div className="mt-6 text-center">
             <p className="text-sm text-muted-foreground">
-              Already have an account?{' '}
+              Already registered?{' '}
               <Link
                 to="/login"
                 className="text-primary font-medium hover:underline"
               >
-                Login here
+                Sign in
               </Link>
             </p>
           </div>

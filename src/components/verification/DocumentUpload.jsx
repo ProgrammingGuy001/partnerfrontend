@@ -68,7 +68,7 @@ const DocumentUpload = ({ canProceed, isDocumentUploaded, isIdVerified, onUpload
         <CardContent className="pt-8 pb-8 text-center flex flex-col items-center">
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-success" />
           <h3 className="text-xl font-semibold text-foreground mb-2">{isIdVerified ? 'Your account is ready' : 'Document sent — waiting for approval'}</h3>
-          <p className="text-muted-foreground mb-6">{isIdVerified ? 'You can now view your assigned jobs.' : 'Your administrator needs to review your identity document. You do not need to upload it again. Check here for approval before starting work.'}</p>
+          <p className="text-muted-foreground mb-6">{isIdVerified ? 'You can now view your assigned jobs.' : 'Your supervisor needs to review your identity document. You do not need to upload it again. Check here for approval before starting work.'}</p>
           <Button size="lg" onClick={isIdVerified ? handleContinue : onRefresh}>
             {isIdVerified ? 'Go to my jobs' : 'Check approval status'}
           </Button>
@@ -82,7 +82,7 @@ const DocumentUpload = ({ canProceed, isDocumentUploaded, isIdVerified, onUpload
       <CardHeader>
         <CardTitle className="text-xl">Send your identity document</CardTitle>
         <CardDescription>
-          Upload a clear identity document for your administrator to review. Approval is required before you can access jobs.
+          Upload a clear identity document for your supervisor to review. Approval is required before you can access jobs.
         </CardDescription>
       </CardHeader>
       <CardContent>

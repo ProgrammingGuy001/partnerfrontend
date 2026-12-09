@@ -7,7 +7,6 @@ import Button from '@components/common/Button';
 import Card from '@components/common/Card';
 import { useAuth } from '@hooks/useAuth';
 import { loginSchema } from '@utils/schemas';
-import { Smartphone } from 'lucide-react';
 import AuthHeader from '@components/auth/AuthHeader';
 
 const LoginPage = () => {
@@ -31,26 +30,26 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <Card className="auth-card">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <Card>
           <AuthHeader
-            title="Welcome Back"
-            subtitle="Please login to continue"
+            title="Enter your phone number"
+            subtitle="We will send you a code by SMS."
           />
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-2" noValidate>
             <Input
-              label="Phone Number"
+              label="Mobile number"
               id="phoneNumber"
               type="tel"
-              placeholder="Enter your phone number"
+              placeholder="10-digit mobile number"
               error={errors.phoneNumber?.message}
-              helperText="Enter your mobile number, with or without +91"
               required
               maxLength={20}
               autoComplete="tel-national"
               inputMode="numeric"
-              leftIcon={<Smartphone size={20} />}
+              autoFocus
+              className="h-12 text-lg"
               {...register('phoneNumber')}
             />
 
@@ -60,30 +59,26 @@ const LoginPage = () => {
               size="lg"
               fullWidth
               loading={isSubmitting}
-              loadingLabel="Sending OTP…"
+              loadingLabel="Sending code…"
+              className="h-12 text-base"
             >
-              Send OTP
+              Send code
             </Button>
           </form>
 
           <div className="mt-6 text-center">
             <p className="text-sm text-muted-foreground">
-              Don't have an account?{' '}
+              New here?{' '}
               <Link
                 to="/register"
                 className="text-primary font-medium hover:underline"
               >
-                Register here
+                Create account
               </Link>
             </p>
           </div>
         </Card>
 
-        <div className="mt-4 text-center">
-          <p className="mt-1 text-xs text-muted-foreground">
-            By continuing, you agree to our Terms of Service and Privacy Policy
-          </p>
-        </div>
       </div>
     </div>
   );

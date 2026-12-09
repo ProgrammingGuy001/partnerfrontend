@@ -7,7 +7,6 @@ import Card from '@components/common/Card';
 import Input from '@components/common/Input';
 import { useAuth } from '@hooks/useAuth';
 import { otpSchema } from '@utils/schemas';
-import { APP_NAME } from '@utils/constants';
 import AuthHeader from '../../components/auth/AuthHeader';
 
 const OTPPage = () => {
@@ -71,27 +70,27 @@ const OTPPage = () => {
   const otpComplete = /^\d{6}$/.test(useWatch({ control, name: 'otp' }));
 
   return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <Card className="auth-card">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md">
+        <Card>
           <AuthHeader
-            title="OTP verification"
-            subtitle={`Enter the 6-digit code sent to ${storedPhoneNumber || 'your phone'}`}
+            title="Enter the 6-digit code"
+            subtitle={`We sent it by SMS to ${storedPhoneNumber || 'your phone'}`}
           />
           <form onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
             <Input
-              label="Verification code"
+              label="Code"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
               pattern="[0-9]{6}"
-              placeholder="6-digit code"
+              placeholder="______"
               autoFocus
               required
               disabled={isSubmitting}
+              className="h-14 text-center text-2xl tracking-widest"
               error={errors.otp?.message}
-              helperText="You can type or paste the code from your SMS."
               {...register('otp', { setValueAs: (value) => value.trim() })}
             />
 
@@ -100,31 +99,31 @@ const OTPPage = () => {
               variant="primary"
               size="lg"
               fullWidth
-              className="h-12 sm:h-10"
+              className="h-12 text-base"
               loading={isSubmitting}
-              loadingLabel="Verifying…"
+              loadingLabel="Signing in…"
               disabled={!otpComplete || resendLoading}
             >
-              Verify OTP
+              Sign in
             </Button>
           </form>
 
           <div className="mt-6 text-center">
             {timer > 0 ? (
               <p className="text-sm text-muted-foreground">
-                Resend OTP in <span className="font-semibold font-mono tabular-nums">{timer}s</span>
+                Get a new code in <span className="font-semibold font-mono tabular-nums">{timer}s</span>
               </p>
             ) : (
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-11 sm:h-8"
+                className="h-12"
                 onClick={handleResend}
                 loading={resendLoading}
                 disabled={isSubmitting}
                 loadingLabel="Sending…"
               >
-                Resend OTP
+                Send code again
               </Button>
             )}
             {resendError ? <p role="alert" className="mt-2 text-sm text-destructive">{resendError}</p> : null}
@@ -134,17 +133,14 @@ const OTPPage = () => {
             <Button
               variant="ghost"
               size="sm"
-              className="h-11 sm:h-8"
+              className="h-12"
               onClick={() => navigate('/login')}
             >
-              ← Back to Login
+              Change phone number
             </Button>
           </div>
         </Card>
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          {APP_NAME} • Secure verification flow
-        </p>
       </div>
     </div>
   );

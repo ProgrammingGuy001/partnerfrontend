@@ -1,235 +1,167 @@
 // components/Checklist/ChecklistItem.jsx
 import React, { useEffect, useRef, useState } from 'react';
 import useChecklistStore from '../../store/checklistStore';
-import toast from 'react-hot-toast';
-import {
-  Circle,
-  CircleCheck,
-  File,
-  Paperclip
-} from 'lucide-react';
-import { Button } from '@components/ui/button';
+import { Camera, CircleCheck, File, Square } from 'lucide-react';
+import { compressImageFile } from '../../utils/image';
+import Button from '../common/Button';
+import Card from '../common/Card';
 import StatusBadge from '../common/StatusBadge';
 import { getApiErrorMessage } from '../../api/apiErrors';
 
-const ChecklistItem = ({ item }) => {
-  const [isEditingComment, setIsEditingComment] = useState(false);
-  const [commentValue, setCommentValue] = useState(item.comment || '');
-  const [isUploading, setIsUploading] = useState(false);
-  const fileInputRef = useRef(null);
+const STATUS = {
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Needs fixing', tone: 'danger' },
+  checked: { label: 'Sent for checking', tone: 'warning' },
+  pending: { label: 'Not done', tone: 'neutral' },
+};
 
-  const toggleCheckbox = useChecklistStore(state => state.toggleCheckbox);
-  const updateComment = useChecklistStore(state => state.updateComment);
-  const uploadDocument = useChecklistStore(state => state.uploadDocument);
+const statusKey = (item) => {
+  if (item.review_status === 'approved') return 'approved';
+  if (item.review_status === 'rejected') return 'rejected';
+  return item.checked ? 'checked' : 'pending';
+};
+
+// Every action saves straight away. If the save fails the typed note stays on
+// screen and a "Try again" button repeats the same save.
+const ChecklistItem = ({ item }) => {
+  const [note, setNote] = useState(item.comment || '');
+  const [uploading, setUploading] = useState(false);
+  const [problem, setProblem] = useState('');
+  const retry = useRef(null);
+  const uploadedUrl = useRef(null); // photo already on the server; a retry links it instead of sending it again
+
+  const saveItem = useChecklistStore((s) => s.saveItem);
+  const uploadDocument = useChecklistStore((s) => s.uploadDocument);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    setCommentValue(item.comment || '');
+    // A failed save reverts this item; do not wipe what the installer typed.
+    if (!retry.current) setNote(item.comment || '');
   }, [item.comment]);
 
-  const statusConfig = {
-    pending: {
-      label: 'Pending',
-      tone: 'neutral',
-    },
-    checked: {
-      label: 'Under Review',
-      tone: 'warning',
-    },
-    is_approved: {
-      label: 'Approved',
-      tone: 'success',
-    },
-    rejected: {
-      label: 'Rejected',
-      tone: 'danger',
-    },
-  };
-
-  const handleCheckboxChange = () => {
-    // Prevent checking if photo or notes are missing
-    if (!item.checked) {
-      if (!item.document_link) {
-        toast.error('Please upload a photo before marking this item complete.');
-        return;
-      }
-      if (!item.comment || item.comment.trim() === '') {
-        toast.error('Please add notes/comment before marking this item complete.');
-        return;
-      }
-    }
-    
-    toggleCheckbox(item.id);
-  };
-
-  const handleCommentSave = () => {
-    updateComment(item.id, commentValue);
-    setIsEditingComment(false);
-  };
-
-  const handleCommentCancel = () => {
-    setCommentValue(item.comment || '');
-    setIsEditingComment(false);
-  };
-
-  const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setIsUploading(true);
+  const run = async (action) => {
+    retry.current = action;
+    setProblem('');
+    setSaving(true);
     try {
-      await uploadDocument(item.id, file);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      await action();
+      retry.current = null;
     } catch (error) {
-      toast.error(getApiErrorMessage(error));
+      setProblem(getApiErrorMessage(error));
     } finally {
-      setIsUploading(false);
+      setSaving(false);
     }
   };
 
+  const save = (changes) => run(() => saveItem(item.id, changes));
 
-  const getStatusKey = (item) => {
-    if (item.review_status === 'approved') return 'is_approved';
-    if (item.review_status === 'rejected') return 'rejected';
-    if (item.checked) return 'checked';
-    return 'pending';
+  const hasPhoto = Boolean(item.document_link);
+  const hasNote = Boolean(note.trim());
+
+  const markDone = () => save({ checked: true, comment: note.trim() });
+
+  const saveNote = () => {
+    if (note !== (item.comment || '')) save({ comment: note });
   };
 
-  const currentStatus = statusConfig[getStatusKey(item)];
+  const addPhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    uploadedUrl.current = null;
+    run(async () => {
+      const toSend = uploadedUrl.current || await compressImageFile(file);
+      await uploadDocument(item.id, toSend, null, (url) => { uploadedUrl.current = url; });
+      uploadedUrl.current = null;
+    }).finally(() => setUploading(false));
+  };
+
+  const status = STATUS[statusKey(item)];
 
   return (
-    <div className="px-6 py-4 hover:bg-secondary/50 transition-colors">
-      <div className="flex items-start space-x-4">
-        {/* Checkbox */}
-        <div className="flex-shrink-0 mt-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={handleCheckboxChange}
-            aria-label={item.checked ? 'Uncheck item' : 'Check item'}
-          >
-            {/* Filled disc vs empty ring, so done/not-done reads by shape, not only colour. */}
-            {item.checked ? (
-              <CircleCheck className="size-6 fill-primary text-primary-foreground" />
-            ) : (
-              <Circle className="size-6 text-muted-foreground hover:text-foreground" />
-            )}
-          </Button>
+    <Card padding="p-4">
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className={`text-lg font-medium ${item.checked ? 'text-muted-foreground' : 'text-foreground'}`}>{item.text}</p>
+          <StatusBadge tone={status.tone} className="shrink-0">{status.label}</StatusBadge>
         </div>
 
-        {/* Main Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-2">
-            <p className={`text-sm font-medium ${item.checked ? 'text-muted-foreground line-through' : 'text-foreground'
-              }`}>
-              {item.text}
-            </p>
+        {item.admin_comment && (
+          <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-base text-destructive">
+            Supervisor says: {item.admin_comment}
+          </p>
+        )}
 
-            <StatusBadge tone={currentStatus.tone} className="ml-2">{currentStatus.label}</StatusBadge>
-          </div>
-
-          <div className="flex items-center space-x-4 mb-3">
-            {item.document_link && (
-              <a
-                href={item.document_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center space-x-1 text-xs text-primary hover:text-primary/80"
-              >
-                <File className="h-4 w-4" />
-                <span>View Document</span>
-              </a>
-            )}
-
-            <div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild variant="outline" className="h-12 text-base" disabled={saving}>
+            <label className="cursor-pointer">
+              <Camera className="size-5" aria-hidden="true" />
+              {uploading ? 'Sending photo…' : item.document_link ? 'Take new photo' : 'Take photo'}
               <input
-                ref={fileInputRef}
                 type="file"
-                onChange={handleFileUpload}
-                className="hidden"
-                id={`file-${item.id}`}
-                disabled={isUploading}
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={saving}
+                onChange={addPhoto}
               />
-              <Button asChild variant="ghost" size="sm" disabled={isUploading}>
-                <label htmlFor={`file-${item.id}`} className="cursor-pointer">
-                  <Paperclip className="h-4 w-4" />
-                  <span>{isUploading ? 'Uploading…' : (item.document_link ? 'Replace' : 'Upload')}</span>
-                </label>
-              </Button>
-            </div>
-          </div>
-
-          {/* Comment Section */}
-          <div className="mt-2">
-            {isEditingComment ? (
-              <div className="space-y-2">
-                <textarea
-                  value={commentValue}
-                  onChange={(e) => setCommentValue(e.target.value)}
-                  rows={3}
-                  className="ds-input text-sm"
-                  placeholder="Add a comment..."
-                />
-                <div className="flex space-x-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleCommentSave}
-                  >
-                    Save
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleCommentCancel}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                {item.comment ? (
-                  <div
-                    onClick={() => setIsEditingComment(true)}
-                    className="text-sm text-muted-foreground bg-secondary rounded px-3 py-2 cursor-pointer hover:bg-accent"
-                  >
-                    {item.comment}
-                  </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    onClick={() => setIsEditingComment(true)}
-                    className="px-0 text-muted-foreground"
-                  >
-                    Add comment
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {item.admin_comment && (
-            <div className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
-                Admin Feedback
-              </p>
-              <p className="mt-1 text-sm text-destructive">{item.admin_comment}</p>
-              {item.review_status === 'rejected' && (
-                <p className="mt-2 text-xs text-destructive">
-                  Fix the note or photo, then check this item again to send it back for review.
-                </p>
-              )}
-            </div>
+            </label>
+          </Button>
+          {item.document_link && (
+            <a href={item.document_link} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-1 text-base font-semibold text-primary underline-offset-4 hover:underline">
+              <File className="size-5" aria-hidden="true" />
+              See photo
+            </a>
           )}
         </div>
+
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          onBlur={saveNote}
+          rows={2}
+          aria-label={`Note for ${item.text}`}
+          placeholder="Write a short note"
+          className="w-full rounded-lg border border-input bg-card px-3 py-2 text-base text-foreground"
+        />
+
+        {!item.checked && (
+          <ul aria-label="Needed to mark this done" className="space-y-1 text-base">
+            <li className="font-medium text-foreground">Needs: a photo and a short note</li>
+            {[['A photo', hasPhoto], ['A short note', hasNote]].map(([label, ok]) => (
+              <li key={label} className={`flex items-center gap-2 ${ok ? 'text-success' : 'text-muted-foreground'}`}>
+                {ok ? <CircleCheck className="size-5" aria-hidden="true" /> : <Square className="size-5" aria-hidden="true" />}
+                {label}
+                <span className="sr-only">{ok ? ' added' : ' still needed'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {problem && (
+          <div role="alert" className="space-y-2">
+            <p className="text-base font-medium text-destructive">{problem}</p>
+            {retry.current && (
+              <Button variant="outline" className="h-12 text-base" onClick={() => run(retry.current)} disabled={saving}>
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
+
+        {item.review_status === 'approved' ? null : item.checked ? (
+          <Button variant="outline" className="h-12 w-full text-base" onClick={() => save({ checked: false })} disabled={saving}>
+            Undo
+          </Button>
+        ) : (
+          <Button className="h-12 w-full text-base" onClick={markDone} loading={saving} loadingLabel="Saving…" disabled={saving || !hasPhoto || !hasNote}>
+            <CircleCheck className="size-5" aria-hidden="true" />
+            Mark done
+          </Button>
+        )}
       </div>
-    </div>
+    </Card>
   );
 };
 

@@ -1,91 +1,31 @@
 // components/Checklist/ChecklistStats.jsx
 import React from 'react';
 import useChecklistStore from '../../store/checklistStore';
-import {
-  BadgeCheck,
-  ChartColumn,
-  CircleCheck,
-  Clock
-} from 'lucide-react';
 import Card from '../common/Card';
 
 const ChecklistStats = () => {
-  const stats = useChecklistStore(state => state.stats);
-
-  const statCards = [
-    {
-      label: 'Total Items',
-      value: stats.totalItems,
-      icon: ChartColumn,
-      color: 'text-muted-foreground',
-      bgColor: 'bg-secondary',
-    },
-    {
-      label: 'Checked',
-      value: stats.checkedCount,
-      icon: CircleCheck,
-      color: 'text-primary',
-      bgColor: 'bg-primary/10',
-    },
-    {
-      label: 'Under Review',
-      value: stats.pendingCount,
-      icon: Clock,
-      color: 'text-warning',
-      bgColor: 'bg-warning/10',
-    },
-    {
-      label: 'Approved',
-      value: stats.approvedCount,
-      icon: BadgeCheck,
-      color: 'text-success',
-      bgColor: 'bg-success/10',
-    },
-  ];
+  const { totalItems, checkedCount, approvedCount } = useChecklistStore((state) => state.stats);
+  const percent = totalItems ? Math.round((checkedCount / totalItems) * 100) : 0;
 
   return (
-    <div className="mt-6">
-      {/* Progress Bar */}
-      <Card className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-medium text-foreground">Overall Progress</h3>
-          <span className="text-sm font-semibold text-foreground">
-            {stats.completionPercentage}%
-          </span>
-        </div>
-        <div className="w-full bg-secondary rounded-full h-2.5">
-          <div
-            className="bg-primary h-2.5 rounded-full transition-all duration-500"
-            style={{ width: `${stats.completionPercentage}%` }}
-          ></div>
-        </div>
-        <p className="text-xs text-muted-foreground mt-2">
-          {stats.approvedCount} of {stats.totalItems} items completed
-        </p>
-      </Card>
-
-      {/* Stat Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((stat, index) => (
-          <Card
-            key={index}
-            hoverable
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-                <p className="text-2xl font-bold text-foreground mt-2">
-                  {stat.value}
-                </p>
-              </div>
-              <div className={`${stat.bgColor} ${stat.color} p-3 rounded-lg`}>
-                <stat.icon className="h-6 w-6" />
-              </div>
-            </div>
-          </Card>
-        ))}
+    <Card padding="p-4">
+      <p className="text-xl font-semibold text-foreground">
+        {checkedCount} of {totalItems} done
+      </p>
+      <div
+        role="progressbar"
+        aria-label="Items done"
+        aria-valuemin={0}
+        aria-valuemax={totalItems}
+        aria-valuenow={checkedCount}
+        className="mt-3 h-3 w-full rounded-full bg-secondary"
+      >
+        <div className="h-3 rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
       </div>
-    </div>
+      {approvedCount > 0 && (
+        <p className="mt-2 text-sm text-muted-foreground">{approvedCount} approved by your supervisor</p>
+      )}
+    </Card>
   );
 };
 

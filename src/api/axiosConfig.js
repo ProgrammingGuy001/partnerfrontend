@@ -48,13 +48,16 @@ const getErrorMessage = (data) => {
   return 'An error occurred';
 };
 
+const DEFAULT_TIMEOUT = 30000;
+const UPLOAD_TIMEOUT = 120000; // photos and documents on a weak connection
+
 // Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000, // 30 seconds
+  timeout: DEFAULT_TIMEOUT,
   withCredentials: true,
 });
 
@@ -64,6 +67,7 @@ apiClient.interceptors.request.use(
     if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
       delete config.headers['Content-Type'];
       delete config.headers['content-type'];
+      if (config.timeout === DEFAULT_TIMEOUT) config.timeout = UPLOAD_TIMEOUT;
     }
 
     // Attach CSRF token to all state-changing requests
@@ -91,6 +95,7 @@ apiClient.interceptors.response.use(
     const uncertainSave = MUTATING_METHODS.includes(originalRequest?.method?.toLowerCase());
     if (error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '')) {
       return Promise.reject({
+        uncertain: uncertainSave,
         message: uncertainSave
           ? 'We could not confirm whether this was saved. Check the record before submitting again.'
           : 'This is taking longer than expected. Check your connection and try again.',
@@ -125,7 +130,7 @@ apiClient.interceptors.response.use(
 
       return Promise.reject({ status, message, data });
     } else if (error.request) {
-      return Promise.reject({ message: uncertainSave
+      return Promise.reject({ uncertain: uncertainSave, message: uncertainSave
         ? 'Connection lost. Check whether your changes were saved before submitting again.'
         : 'Could not connect. Please check your internet connection and try again.' });
     } else {

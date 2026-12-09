@@ -6,7 +6,6 @@ import { checklistApi } from '../../api/checklistApi';
 import ChecklistHeader from './ChecklistHeader';
 import ChecklistStats from './ChecklistStats';
 import ChecklistItem from './ChecklistItem';
-import UnsavedChangesBar from './UnsavedChangesBar';
 import LoadingSpinner from '../common/LoadingSpinner';
 import Card from '../common/Card';
 import Button from '../common/Button';
@@ -21,9 +20,7 @@ const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
  * 
  * Features:
  * - Bulk data loading on mount
- * - Optimistic UI updates
- * - Unsaved changes tracking
- * - Batch save functionality
+ * - Each item saves on its own
  */
 
 const ChecklistPage = () => {
@@ -119,88 +116,75 @@ const ChecklistPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      
-      <UnsavedChangesBar />
+    <div className="mx-auto max-w-2xl space-y-4 pb-8">
+      <ChecklistHeader
+        jobTitle={jobTitle}
+        checklistName={checklist.name}
+        checklistDescription={checklist.description}
+      />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <ChecklistHeader 
-          jobTitle={jobTitle}
-          checklistName={checklist.name}
-          checklistDescription={checklist.description}
-        />
+      {(error || warning) ? (
+        <Card className={error ? 'border-destructive/30 bg-destructive/5' : 'border-warning/30 bg-warning/5'} padding="p-4">
+          <p role="alert" className={`text-base ${error ? 'text-destructive' : 'text-warning'}`}>{error || warning}</p>
+          {error && (
+            <Button variant="outline" className="mt-3 h-12 text-base" onClick={() => fetchChecklist(Number(jobId), Number(checklistId))}>
+              Reload checklist
+            </Button>
+          )}
+        </Card>
+      ) : null}
 
-        {(error || warning) ? (
-          <Card className={`mt-4 ${error ? 'border-destructive/30 bg-destructive/5' : 'border-warning/30 bg-warning/5'}`}>
-            <p role="alert" className={`text-sm ${error ? 'text-destructive' : 'text-warning'}`}>{error || warning}</p>
-          </Card>
-        ) : null}
+      {checklist.completed_by_pdf && <p role="status" className="text-base font-medium text-primary">This checklist was completed with an uploaded file.</p>}
+      {!checklist.completed_by_pdf && (
+        <>
+          <ChecklistStats />
+          {items.length === 0 ? (
+            <Card className="text-center">
+              <p className="font-semibold text-foreground">No items yet</p>
+              <p className="mt-1 text-sm text-muted-foreground">Ask your supervisor to add items to this checklist.</p>
+            </Card>
+          ) : (
+            items.map((item) => <ChecklistItem key={item.id} item={item} />)
+          )}
+        </>
+      )}
 
-        <div className="mt-4">
-          <Button
-            variant="outline"
-            onClick={exportChecklist}
-            loading={isExporting}
-            loadingLabel="Exporting…"
-          >
-            Export PDF
+      <details className="rounded-xl border border-border bg-card p-4">
+        <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-foreground">Other options</summary>
+        <div className="mt-3 space-y-4">
+          <Button variant="outline" className="h-12 text-base" onClick={exportChecklist} loading={isExporting} loadingLabel="Exporting…">
+            Download PDF
           </Button>
-        </div>
-
-        <Card title="Checklist document" className="mt-6">
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">Upload a completed PDF to satisfy this checklist without filling each item in the app.</p>
+          <div className="space-y-3">
+            <p className="text-base text-muted-foreground">Filled this checklist on paper? Upload it here instead.</p>
             {checklist.document_link && (
-              <a href={checklist.document_link} target="_blank" rel="noreferrer" className="inline-block text-sm font-semibold text-primary underline underline-offset-2">
-                View uploaded checklist
+              <a href={checklist.document_link} target="_blank" rel="noreferrer" className="inline-block text-base font-semibold text-primary underline underline-offset-2">
+                See uploaded checklist
               </a>
             )}
             <input
               type="file"
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+              aria-label="Completed checklist file"
               onChange={(event) => {
                 const file = event.target.files?.[0] || null;
                 if (file && file.size > MAX_DOCUMENT_BYTES) {
                   setSpreadsheet(null);
-                  setDocumentError('Document must be 10MB or smaller.');
+                  setDocumentError('File must be 10MB or smaller.');
                   return;
                 }
                 setSpreadsheet(file);
                 setDocumentError('');
               }}
-              className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-secondary-foreground hover:file:bg-secondary/80"
+              className="block w-full text-base text-muted-foreground file:mr-3 file:h-12 file:rounded-md file:border-0 file:bg-secondary file:px-4 file:text-base file:font-semibold file:text-secondary-foreground"
             />
-            <p className="text-xs text-muted-foreground">PDF, JPG, PNG, DOC, or DOCX • Max 10MB</p>
-            <Button
-              onClick={uploadSpreadsheet}
-              disabled={!spreadsheet || isSaving}
-              loading={isSaving}
-              loadingLabel="Uploading…"
-            >
-              {checklist.document_link ? 'Replace document' : 'Upload completed checklist'}
+            <Button className="h-12 text-base" onClick={uploadSpreadsheet} disabled={!spreadsheet || isSaving} loading={isSaving} loadingLabel="Uploading…">
+              {checklist.document_link ? 'Replace file' : 'Upload file'}
             </Button>
-            {documentError && <p role="alert" className="text-sm font-medium text-destructive">{documentError}</p>}
+            {documentError && <p role="alert" className="text-base font-medium text-destructive">{documentError}</p>}
           </div>
-        </Card>
-
-        {checklist.completed_by_pdf && <p role="status" className="mt-4 text-sm font-medium text-primary">Checklist completed by uploaded PDF.</p>}
-        {!checklist.completed_by_pdf && <>
-        <ChecklistStats />
-        <Card title="Checklist items" className="mt-6" padding="p-0">
-          <div className="divide-y divide-border">
-            {items.length === 0 ? (
-              <div className="px-6 py-12 text-center">
-                <p className="font-semibold text-foreground">No checklist items</p>
-                <p className="mt-1 text-sm text-muted-foreground">This checklist has no assigned items yet.</p>
-              </div>
-            ) : (
-              items.map((item) => <ChecklistItem key={item.id} item={item} />)
-            )}
-          </div>
-        </Card>
-        </>}
-      </div>
+        </div>
+      </details>
     </div>
   );
 };

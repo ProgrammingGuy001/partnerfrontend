@@ -23,12 +23,18 @@ export const ROSTER_STATUS_TONE = {
 export const ROSTER_STATUS_LABEL = {
   blocked: 'Not started',
   scheduled: 'Scheduled',
-  check_in_open: 'Check-in open',
+  check_in_open: 'Check in open',
   checked_in: 'On site',
   report_due: 'Report due',
-  completed: 'Completed',
-  auto_closed: 'Auto closed',
+  completed: 'Done',
+  auto_closed: 'Checked out for you',
   missed: 'Missed',
 };
+
+// A paused job reads "Paused", never "Not started".
+export const rosterStatusLabel = (entry) =>
+  entry.status === 'blocked' && entry.job?.status === 'paused'
+    ? 'Paused'
+    : ROSTER_STATUS_LABEL[entry.status] || entry.status;
 
 export const statusLabel = (status) => (status || '').replaceAll('_', ' ');

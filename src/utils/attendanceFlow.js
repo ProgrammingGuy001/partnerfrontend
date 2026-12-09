@@ -29,4 +29,4 @@ export const visitAttendanceType = (visit) =>
   ['checked_in', 'report_due'].includes(visit?.status) ? 'check_out' : 'check_in';
 
 export const visitCanRecord = (visit) =>
-  visit?.job?.status === 'in_progress' && ['check_in_open', 'checked_in', 'report_due'].includes(visit.status);
+  ['check_in_open', 'checked_in', 'report_due'].includes(visit?.status);

@@ -11,29 +11,19 @@ import {
   getSingleJobApiV1DashboardJobsJobIdGet,
   listMySundayWorkRequestsApiV1DashboardSundayRequestsGet,
   recordIndependentAttendanceApiV1DashboardAttendancePost,
-  requestEndOtpApiV1DashboardJobsJobIdRequestEndOtpPost,
-  requestStartOtpApiV1DashboardJobsJobIdRequestStartOtpPost,
   startAssignedJobApiV1DashboardJobsJobIdStartPost,
   uploadCompletionDocumentApiV1DashboardJobsJobIdCompletionDocumentsDocumentTypePost,
-  verifyEndOtpAndFinishApiV1DashboardJobsJobIdVerifyEndOtpPost,
-  verifyStartOtpAndStartApiV1DashboardJobsJobIdVerifyStartOtpPost,
   type AppRoutesJobCreateInvoiceRequestRequest,
   type BodyRecordIndependentAttendanceApiV1DashboardAttendancePost,
   type JobFinish,
-  type JobFinishWithOtp,
   type JobStart,
-  type JobStartWithOtp,
 } from './generatedClient';
 
 const data = async <T>(request: Promise<{ data: T }>) => (await request).data;
 
 export const getJob = (jobId: number) => data(getSingleJobApiV1DashboardJobsJobIdGet({ path: { job_id: jobId }, throwOnError: true }));
 export const getJobChecklists = (jobId: number) => data(getJobChecklistsApiV1DashboardJobsJobIdChecklistsGet({ path: { job_id: jobId }, throwOnError: true }));
-export const requestStartOtp = (jobId: number) => data(requestStartOtpApiV1DashboardJobsJobIdRequestStartOtpPost({ path: { job_id: jobId }, throwOnError: true }));
-export const verifyStartOtp = (jobId: number, body: JobStartWithOtp) => data(verifyStartOtpAndStartApiV1DashboardJobsJobIdVerifyStartOtpPost({ path: { job_id: jobId }, body, throwOnError: true }));
 export const startJob = (jobId: number, body: JobStart) => data(startAssignedJobApiV1DashboardJobsJobIdStartPost({ path: { job_id: jobId }, body, throwOnError: true }));
-export const requestEndOtp = (jobId: number) => data(requestEndOtpApiV1DashboardJobsJobIdRequestEndOtpPost({ path: { job_id: jobId }, throwOnError: true }));
-export const verifyEndOtp = (jobId: number, body: JobFinishWithOtp) => data(verifyEndOtpAndFinishApiV1DashboardJobsJobIdVerifyEndOtpPost({ path: { job_id: jobId }, body, throwOnError: true }));
 export const finishJob = (jobId: number, body: JobFinish) => data(finishAssignedJobApiV1DashboardJobsJobIdFinishPost({ path: { job_id: jobId }, body, throwOnError: true }));
 
 export const uploadCompletionDocument = (jobId: number, documentType: string, file: File) => data(

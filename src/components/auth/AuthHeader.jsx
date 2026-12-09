@@ -4,14 +4,14 @@ const AuthHeader = ({ title = "Welcome", subtitle }) => {
       <img
         src="https://www.modula.in/images/modula_jsw.svg"
         alt="Modula by JSW"
-        className="h-10 mx-auto mb-3"
+        width={160}
+        height={40}
+        className="h-10 w-auto mx-auto mb-3"
       />
       <h1 className="text-2xl font-bold font-heading text-foreground mb-1">
         {title}
       </h1>
-      <p className="text-sm text-muted-foreground">
-        {subtitle}
-      </p>
+      {subtitle && <p className="text-base text-muted-foreground">{subtitle}</p>}
     </div>
   );
 };

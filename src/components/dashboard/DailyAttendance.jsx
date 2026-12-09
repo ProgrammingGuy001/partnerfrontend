@@ -1,23 +1,29 @@
+// Check-in and check-out as a guided flow, one question per screen:
+//   check in : photo -> location (then it sends)
+//   check out: photo -> report -> location (then it sends)
+// Everything entered stays in state until the server accepts it, so a failed
+// send never costs the user their photo or report.
 import { Link } from 'react-router-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import Card from '@components/common/Card';
 import Button from '@components/common/Button';
+import StatusBadge from '@components/common/StatusBadge';
+import Modal from '@components/common/Modal';
+import { Input } from '@components/ui/input';
 import { useAttendance, useJobs, useRecordAttendance, useRoster } from '@hooks/useQueryHooks';
 import { dashboardApi } from '@api/dashboardApi';
 import { useToast } from '@hooks/useToast';
-import { formatters } from '@utils/formatters';
-import { captureVideoFrame, compressImageFile } from '@utils/image';
-import { Camera, CircleX, Clock, MapPin, Phone, SwitchCamera } from 'lucide-react';
-import Modal from '@components/common/Modal';
-import { collapseRosterVisits, pickVisit, visitAttendanceType, visitCanRecord } from '@utils/attendanceFlow';
-import DailyReportForm from './DailyReportForm';
 import { useProgressPhotos } from '@hooks/useProgressPhotos';
+import { formatters } from '@utils/formatters';
+import { compressImageFile } from '@utils/image';
+import { collapseRosterVisits, pickVisit, visitAttendanceType, visitCanRecord } from '@utils/attendanceFlow';
 import { emptyReport, hasAccomplishment, normalizeReport } from '@utils/dailyReport';
 import { checkOutReportLabel, filesDailyInstallationReport } from '@utils/jobDocuments';
-import StatusBadge from '../common/StatusBadge';
+import { rosterStatusLabel, ROSTER_STATUS_TONE } from '@utils/status';
+import { Camera, CircleCheck, MapPin } from 'lucide-react';
+import DailyReportForm from './DailyReportForm';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
 
-// Local date, not toISOString() — that is UTC and rolls the day over early in IST.
 const readPosition = (options) => new Promise((resolve, reject) =>
   navigator.geolocation.getCurrentPosition(resolve, reject, options));
 
@@ -34,42 +40,52 @@ const getPosition = async () => {
 };
 
 const locationErrorMessage = (err) => {
-  if (err?.code === 0) return 'Location is not supported in this browser.';
-  if (err?.code === 1) return 'Location access is blocked for this site. Allow it in browser site settings and try again.';
-  return 'Could not get your location. Turn on device location (GPS) and try again.';
+  if (err?.code === 0) return 'This browser cannot share your location. Open this page in Chrome, then try again.';
+  if (err?.code === 1) return 'Location is turned off for this site. Tap the icon left of the web address (it looks like two sliders), tap Permissions, turn on Location, then tap Try again.';
+  return 'We could not find your location. Turn on Location (GPS) in your phone settings, go near a window or outside, then tap Try again.';
 };
 
+const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayISO = () => localISO(new Date());
 const nextSundayISO = () => {
   const d = new Date();
   d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${month}-${day}`;
+  return localISO(d);
 };
 
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
+const UNCONFIRMED = "We could not confirm it was sent. Check 'Your recent check-ins' below, then try again if it is missing.";
 const MAX_ATTENDANCE_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_REPORT_FILE_BYTES = 10 * 1024 * 1024;
+const big = 'h-12 w-full text-base';
+
+const Message = ({ tone = 'destructive', children }) => (
+  <p role="alert" className={`rounded-lg border p-3 text-base ${tone === 'destructive' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'}`}>{children}</p>
+);
 
 const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const toast = useToast();
+  const photoInputRef = useRef(null);
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
-  const [cameraOpen, setCameraOpen] = useState(false);
   const [locating, setLocating] = useState(false);
-  const [openingCamera, setOpeningCamera] = useState(false);
-  const [locationDraft, setManualLocation] = useState(null);
-  const [generalAttendanceType, setAttendanceType] = useState('check_in');
-  const [selectedVisitId, setSelectedVisitId] = useState(null);
-  const [reportMode, setReportMode] = useState('form');
-  const [reportData, setReportData] = useState(emptyReport);
+  const [generalType, setGeneralType] = useState(draft.generalType || 'check_in');
+  // Text typed so far survives a reload. Photos and files cannot, so the flow
+  // restarts at the photo step and the typed report is waiting at the report step.
+  const draftKey = `attendance-draft:${initialRosterEntryId || initialJobId || 'general'}`;
+  const [draft] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch { return {}; }
+  });
+  const [selectedVisitId, setSelectedVisitId] = useState(draft.selectedVisitId ?? null);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [reportData, setReportData] = useState(() => (draft.reportData ? { ...emptyReport(), ...draft.reportData } : emptyReport()));
+  const [verifying, setVerifying] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const progressPhotos = useProgressPhotos();
   const [reportFile, setReportFile] = useState(null);
-  const [facingMode, setFacingMode] = useState('environment');
+  const [done, setDone] = useState(null);
+  const [formError, setFormError] = useState('');
+  const [locationError, setLocationError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [sundayBlocked, setSundayBlocked] = useState(false);
   const [sundayRequest, setSundayRequest] = useState(null);
   const [sundayReason, setSundayReason] = useState('');
@@ -77,58 +93,55 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const [sundayModalVisible, setSundayModalVisible] = useState(false);
   const [sundayRequests, setSundayRequests] = useState([]);
   const [requestDate, setRequestDate] = useState(nextSundayISO());
-  const [formError, setFormError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({});
   const [sundayError, setSundayError] = useState('');
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
 
   const { data: attendance = { records: [], missing_reports: [] }, isLoading, error: attendanceError, refetch: refetchAttendance } = useAttendance();
   const { data: jobs = [] } = useJobs();
   const { data: roster = { entries: [] }, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useRoster(todayISO());
   const records = attendance.records || [];
   const missingReports = attendance.missing_reports || [];
-  const todayRoster = roster.entries || [];
+  const rosterVisits = collapseRosterVisits(roster.entries || []);
   const { mutateAsync: record, isPending } = useRecordAttendance();
-  const rosterVisits = collapseRosterVisits(todayRoster);
+
+  const hasLink = Boolean(initialRosterEntryId || initialJobId);
   const suggestedEntry = pickVisit(rosterVisits, initialRosterEntryId, initialJobId);
-  const rosterEntryId = selectedVisitId ?? String(suggestedEntry?.id || '');
+  // With a link, or exactly one visit today, there is nothing to choose.
+  const autoChosen = hasLink || rosterVisits.length === 1;
+  const rosterEntryId = selectedVisitId ?? (autoChosen ? String(suggestedEntry?.id || '') : null);
+  const choosing = rosterEntryId === null && !rosterLoading;
   const selectedEntry = rosterVisits.find((entry) => String(entry.id) === rosterEntryId);
-  const jobId = selectedEntry ? String(selectedEntry.job_id) : '';
-  const attendanceType = selectedEntry ? visitAttendanceType(selectedEntry) : generalAttendanceType;
-  const manualLocation = locationDraft ?? (selectedEntry?.job?.service_location || selectedEntry?.job?.customer_city || selectedEntry?.job?.name || '');
-  const requestedVisitMissing = !selectedEntry && Boolean(rosterEntryId || (selectedVisitId === null && (initialRosterEntryId || initialJobId)));
+  const requestedVisitMissing = !selectedEntry && (Boolean(rosterEntryId) || (hasLink && !rosterLoading && !suggestedEntry && selectedVisitId === null));
   const visitBlocked = (selectedEntry && !visitCanRecord(selectedEntry)) || requestedVisitMissing;
-  const busy = isPending || locating;
-  const inlineReport = attendanceType === 'check_out' && selectedEntry && filesDailyInstallationReport(selectedEntry.job?.type) && reportMode === 'form';
-  const selectedJobType = selectedEntry?.job?.type;
-  const reportLabel = checkOutReportLabel(selectedJobType);
+  const attendanceType = selectedEntry ? visitAttendanceType(selectedEntry) : generalType;
+  const reportLabel = checkOutReportLabel(selectedEntry?.job?.type);
+  const inlineReport = Boolean(selectedEntry) && filesDailyInstallationReport(selectedEntry.job?.type);
+  const steps = attendanceType === 'check_out' ? ['photo', 'report', 'location'] : ['photo', 'location'];
+  const step = steps[stepIndex];
+  const jobId = selectedEntry ? String(selectedEntry.job_id) : '';
+  // The server needs a location label; the job already knows it, so nobody types it.
+  const manualLocation = selectedEntry?.job?.service_location || selectedEntry?.job?.customer_city || selectedEntry?.job?.name || 'On site';
+  const verb = attendanceType === 'check_in' ? 'check in' : 'check out';
 
-  const fetchSundayRequests = async () => {
-    try {
-      const existing = await dashboardApi.getSundayRequests();
-      const requests = existing || [];
-      const today = requests.find((request) => request.request_date === todayISO()) || null;
-      setSundayRequests(requests);
-      setSundayError('');
-      setSundayRequest(today);
-      if (new Date().getDay() === 0) {
-        setSundayBlocked(!today || today.status !== 'approved');
-      }
-    } catch (error) {
-      const message = getApiErrorMessage(error);
-      setSundayError(message);
-      toast.error(message);
+  const hasDraft = JSON.stringify(reportData) !== JSON.stringify(emptyReport());
+  const unsaved = !done && (hasDraft || Boolean(photoFile || reportFile));
+
+  useEffect(() => {
+    if (done) return;
+    if (hasDraft || selectedVisitId !== null) {
+      sessionStorage.setItem(draftKey, JSON.stringify({ reportData, selectedVisitId, generalType }));
+    } else {
+      sessionStorage.removeItem(draftKey);
     }
-  };
+  }, [done, hasDraft, reportData, selectedVisitId, generalType, draftKey]);
 
-  const stopCameraStream = () => {
-    if (!streamRef.current) return;
-    streamRef.current.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-  };
+  useEffect(() => {
+    if (!unsaved) return undefined;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
-  useEffect(() => () => stopCameraStream(), []);
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
 
   useEffect(() => {
     if (new Date().getDay() !== 0) return;
@@ -142,118 +155,121 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       })
       .catch((error) => setSundayError(getApiErrorMessage(error)));
   }, []);
-  useEffect(() => () => {
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-  }, [photoPreview]);
 
-  const openCamera = async (mode = facingMode) => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      toast.error('Camera is not supported on this device/browser');
-      return;
-    }
-
-    setSelectedVisitId(rosterEntryId);
-    setOpeningCamera(true);
+  const fetchSundayRequests = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: mode } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraOpen(true);
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      });
-    } catch {
-      toast.error('Unable to access camera. Please allow camera permission.');
-    } finally {
-      setOpeningCamera(false);
+      const requests = (await dashboardApi.getSundayRequests()) || [];
+      const today = requests.find((request) => request.request_date === todayISO()) || null;
+      setSundayRequests(requests);
+      setSundayError('');
+      setSundayRequest(today);
+      if (new Date().getDay() === 0) setSundayBlocked(!today || today.status !== 'approved');
+    } catch (error) {
+      setSundayError(getApiErrorMessage(error));
     }
   };
 
-  const handleSwitchCamera = async () => {
-    const next = facingMode === 'environment' ? 'user' : 'environment';
-    setFacingMode(next);
-    stopCameraStream();
-    await openCamera(next);
-  };
-
-  const handleCapturePhoto = async () => {
-    if (!videoRef.current) return;
-
-    const file = await captureVideoFrame(videoRef.current, `attendance-${Date.now()}.jpg`);
-    if (!file) {
-      toast.error('Failed to capture photo. Please try again.');
-      return;
-    }
-    if (file.size > MAX_ATTENDANCE_PHOTO_BYTES) {
-      toast.error('Attendance photo must be 5 MB or smaller');
-      return;
-    }
-
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoFile(file);
-    setPhotoPreview(URL.createObjectURL(file));
-    setCameraOpen(false);
-    stopCameraStream();
-  };
-
-  const handleCloseCamera = () => {
-    setCameraOpen(false);
-    stopCameraStream();
-  };
-
-  const handleRemovePhoto = () => {
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
+  const resetFlow = () => {
     setPhotoFile(null);
     setPhotoPreview(null);
+    setReportFile(null);
+    setReportData(emptyReport());
+    progressPhotos.reset();
+    setStepIndex(0);
+    setFormError('');
+    setLocationError('');
+    setFieldErrors({});
+    setUnconfirmed(false);
+  };
+
+  const choose = (id, type) => {
+    resetFlow();
+    if (type) setGeneralType(type);
+    setSelectedVisitId(id);
+  };
+
+  const handlePhoto = async (event) => {
+    const picked = event.target.files?.[0];
+    event.target.value = '';
+    if (!picked) return;
+    const file = await compressImageFile(picked);
+    if (file.size > MAX_ATTENDANCE_PHOTO_BYTES) {
+      setFieldErrors({ photo: 'That photo is too big. Take the photo again.' });
+      return;
+    }
+    setFieldErrors({});
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
   };
 
   const handleReportFile = async (event) => {
-    const file = await compressImageFile(event.target.files?.[0]);
+    const picked = event.target.files?.[0];
+    if (!picked) return; // picker cancelled: keep the file already chosen
+    const file = await compressImageFile(picked);
     if (file?.size > MAX_REPORT_FILE_BYTES) {
       setReportFile(null);
       event.target.value = '';
-      toast.error(`${reportLabel} must be 10 MB or smaller`);
+      setFieldErrors({ report_file: `That file is too big. Choose a file under 10 MB.` });
       return;
     }
-    setReportFile(file || null);
+    setFieldErrors({});
+    setReportFile(file);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (busy || visitBlocked || rosterLoading || rosterError) return;
-    setSelectedVisitId(rosterEntryId);
-    setFormError('');
+  const next = () => {
+    if (step === 'photo' && !photoFile) return setFieldErrors({ photo: 'Take a photo of the site to continue.' });
+    if (step === 'report' && inlineReport && !hasAccomplishment(reportData)) return setFieldErrors({ report_data: 'Write what you finished today to continue.' });
+    if (step === 'report' && !inlineReport && !reportFile) return setFieldErrors({ report_file: `Choose your ${reportLabel} to continue.` });
     setFieldErrors({});
-    if (!photoFile) {
-      setFieldErrors({ photo: 'Photo is required for attendance' });
-      return;
-    }
-    if (!manualLocation.trim()) {
-      setFieldErrors({ manual_location: 'Site location is required for attendance' });
-      return;
-    }
-    if (inlineReport && !hasAccomplishment(reportData)) {
-      setFieldErrors({ report_data: 'Tell us what you completed today' });
-      return;
-    }
-    if (attendanceType === 'check_out' && !inlineReport && !reportFile) {
-      setFieldErrors({ report_file: `Upload the completed ${reportLabel}` });
-      return;
-    }
+    setStepIndex((index) => index + 1);
+  };
 
-    setLocating(true);
-    let latitude, longitude;
+  const finishSuccess = (result) => {
+    sessionStorage.removeItem(draftKey);
+    if (result?.status === 'pending_approval') {
+      setDone({ kind: 'pending', message: result.message });
+    } else {
+      const wasWorking = selectedEntry?.job?.status === 'in_progress';
+      const started = attendanceType === 'check_in' && !wasWorking && result?.job_status === 'in_progress';
+      setDone({
+        kind: attendanceType,
+        time: new Date(),
+        warning: result?.warning,
+        jobId,
+        jobNote: started ? (selectedEntry?.job?.status === 'paused' ? 'Job resumed.' : 'Job started.') : '',
+      });
+    }
+    resetFlow();
+  };
+
+  // A timed-out send may still have reached the server. Look before letting anyone resend.
+  const confirmSent = async (lastRecordId) => {
+    setVerifying(true);
     try {
-      const position = await getPosition();
-      latitude = position.coords.latitude;
-      longitude = position.coords.longitude;
+      const [, fresh] = await Promise.all([refetchRoster(), refetchAttendance()]);
+      const saved = !fresh.isError && (fresh.data?.records || []).some((r) => r.id > lastRecordId && r.attendance_type === attendanceType);
+      if (saved) return finishSuccess();
+      setFormError(UNCONFIRMED);
+    } catch {
+      setFormError(UNCONFIRMED);
+    } finally {
+      setVerifying(false);
+    }
+    setUnconfirmed(true);
+  };
+
+  const handleSubmit = async () => {
+    if (isPending || locating || verifying) return;
+    const lastRecordId = Math.max(0, ...records.map((r) => r.id || 0));
+    setUnconfirmed(false);
+    setFormError('');
+    setLocationError('');
+    setLocating(true);
+    let position;
+    try {
+      position = await getPosition();
     } catch (err) {
-      toast.error(locationErrorMessage(err));
+      setLocationError(locationErrorMessage(err));
       return;
     } finally {
       setLocating(false);
@@ -262,56 +278,33 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     try {
       const result = await record({
         jobId,
-        rosterEntryId,
-        latitude,
-        longitude,
+        rosterEntryId: rosterEntryId || '',
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
         manualLocation,
         photoFile,
         attendanceType,
         reportFile: attendanceType === 'check_out' && !inlineReport ? reportFile : null,
-        reportData: inlineReport ? normalizeReport(reportData) : undefined,
-        progressPhotos: inlineReport ? progressPhotos.files : [],
+        reportData: attendanceType === 'check_out' && inlineReport ? normalizeReport(reportData) : undefined,
+        progressPhotos: attendanceType === 'check_out' && inlineReport ? progressPhotos.files : [],
         sundayReason: sundayReason.trim() || undefined,
       });
-
-      const clearForm = () => {
-        if (photoPreview) URL.revokeObjectURL(photoPreview);
-        setPhotoFile(null);
-        setPhotoPreview(null);
-        setManualLocation(null);
-        setReportFile(null);
-        setReportData(emptyReport());
-        progressPhotos.reset();
-      };
-
-      // Sunday: the attempt was filed for approval instead of recorded. The GPS fix
-      // and photo travelled with it, so there is nothing to submit again once it is
-      // granted. Answers 202, which axios treats as success — without this branch the
-      // user is told the check-in was recorded when it was not.
+      // Sunday: filed for approval instead of recorded (HTTP 202 counts as success to axios).
       if (result?.status === 'pending_approval') {
-        toast.success(result.message || 'Approval request sent to superadmin');
-        clearForm();
         setSundayReason('');
         setSundayBlocked(true);
         await fetchSundayRequests();
-        return;
       }
-
-      toast.success(attendanceType === 'check_in' ? 'Check-in recorded' : 'Check-out and report submitted');
-      // The report is filed either way; an unfinished checklist is a heads-up, not a block.
-      if (result?.warning) toast.warning(result.warning);
-      clearForm();
+      finishSuccess(result);
     } catch (err) {
-      // 409 covers a request already waiting on the superadmin, 403 a rejected one.
-      // Either way, show the request panel instead of leaving the user at a dead end.
+      if (err?.uncertain) return confirmSent(lastRecordId);
+      // 409 = request already waiting on the superadmin, 403 = rejected one.
       if ((err.status === 403 || err.status === 409) && /sunday/i.test(err.message || '')) {
         setSundayBlocked(true);
         await fetchSundayRequests();
       }
-      const message = getApiErrorMessage(err);
-      setFormError(message);
+      setFormError(getApiErrorMessage(err));
       setFieldErrors(getApiFieldErrors(err));
-      toast.error(message);
     }
   };
 
@@ -319,17 +312,14 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     const selectedDate = isModal ? requestDate : todayISO();
     setSundaySubmitting(true);
     try {
-      const created = await dashboardApi.createSundayRequest({
-        requestDate: selectedDate,
-        reason: sundayReason,
-      });
+      const created = await dashboardApi.createSundayRequest({ requestDate: selectedDate, reason: sundayReason });
       setSundayRequests((current) => [created, ...current.filter((request) => request.id !== created.id)]);
       if (selectedDate === todayISO()) {
         setSundayRequest(created);
         setSundayBlocked(created.status !== 'approved');
       }
       setSundayReason('');
-      toast.success('Request sent for superadmin approval');
+      toast.success('Request sent for approval');
     } catch (err) {
       toast.error(getApiErrorMessage(err));
     } finally {
@@ -339,360 +329,248 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
   const selectedSundayRequest = sundayRequests.find((request) => request.request_date === requestDate);
 
-  return (
-    <Card title="Check in / Check out">
-      {formError && <Card className="mb-4 border-destructive/30 bg-destructive/10" padding="p-3"><p role="alert" className="text-sm text-destructive">{formError}</p></Card>}
-      {sundayError && <Card className="mb-4 border-warning/30 bg-warning/10" padding="p-3"><p role="alert" className="text-sm text-warning">Sunday requests unavailable. {sundayError}</p></Card>}
-      {sundayBlocked && (
-        <div className="mb-4 space-y-2 rounded-lg border border-destructive/40 p-3">
-          <p className="text-sm font-semibold text-destructive">Sunday work needs approval</p>
-          {sundayRequest ? (
-            <p className="text-xs text-muted-foreground">
-              {sundayRequest.status === 'pending'
-                ? 'Your request for today is pending superadmin approval.'
-                : `Your request for today was ${sundayRequest.status}.`}
-            </p>
-          ) : (
-            <>
-              <p className="text-xs text-muted-foreground">
-                Send a request for today and a superadmin will review it.
-              </p>
-              <textarea
-                value={sundayReason}
-                onChange={(event) => setSundayReason(event.target.value)}
-                placeholder="Reason (optional)"
-                maxLength={500}
-                rows={2}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-              />
-              <Button type="button" disabled={sundaySubmitting} onClick={() => submitSundayRequest()}>
-                {sundaySubmitting ? 'Sending…' : 'Request Sunday work'}
-              </Button>
-            </>
-          )}
-        </div>
+  const sundayPanel = sundayBlocked && (
+    <div className="space-y-3 rounded-lg border border-destructive/40 p-4">
+      <p className="text-base font-semibold text-destructive">Sunday work needs approval</p>
+      {sundayRequest ? (
+        <p className="text-base text-muted-foreground">
+          {sundayRequest.status === 'pending' ? 'Your request for today is waiting for approval.' : `Your request for today was ${sundayRequest.status}.`}
+        </p>
+      ) : (
+        <>
+          <p className="text-base text-muted-foreground">Send a request for today. Your supervisor will approve it.</p>
+          <Input value={sundayReason} onChange={(event) => setSundayReason(event.target.value)} placeholder="Reason (optional)" maxLength={500} aria-label="Reason" className="h-12 text-base md:text-base" />
+          <Button disabled={sundaySubmitting} onClick={() => submitSundayRequest()} className={big}>
+            {sundaySubmitting ? 'Sending…' : 'Ask to work today'}
+          </Button>
+        </>
       )}
-      <form onSubmit={handleSubmit} className="space-y-4 mb-6" onChangeCapture={() => setSelectedVisitId(rosterEntryId)}>
-        <fieldset disabled={busy} className="space-y-4 min-w-0">
+    </div>
+  );
+
+  // ---- screens ----
+  let body;
+  if (done) {
+    body = (
+      <div className="space-y-5 text-center" role="status">
+        <CircleCheck className="mx-auto size-16 text-success" aria-hidden="true" />
+        <h2 className="text-2xl font-bold">
+          {done.kind === 'pending' ? 'Request sent' : done.kind === 'check_in' ? `You are checked in at ${formatters.time(done.time)}` : `You are checked out at ${formatters.time(done.time)}`}
+        </h2>
+        <p className="text-base text-muted-foreground">
+          {done.kind === 'pending' ? (done.message || 'Your photo and location were saved. Your supervisor will approve it.') : done.kind === 'check_out' ? 'Your report was sent.' : 'Your photo and location were saved.'}
+        </p>
+        {done.warning && <Message tone="warning">{done.warning}</Message>}
+        {done.jobNote && <p className="text-base font-semibold text-foreground">{done.jobNote}</p>}
+        {done.kind === 'check_in' && done.jobId && <Button asChild className={big}><Link to={`/dashboard/jobs/${done.jobId}`}>Open job</Link></Button>}
+        <Button asChild variant={done.kind === 'check_in' && done.jobId ? 'outline' : 'primary'} className={big}><Link to="/dashboard">Back to home</Link></Button>
+      </div>
+    );
+  } else if (rosterLoading) {
+    body = <p role="status" className="py-8 text-center text-base text-muted-foreground">Loading today&apos;s work…</p>;
+  } else if (rosterError && rosterVisits.length === 0) {
+    body = (
+      <div className="space-y-3">
+        <Message>{getApiErrorMessage(rosterError)} Your schedule did not load.</Message>
+        <Button onClick={() => refetchRoster()} className={big}>Try again</Button>
+      </div>
+    );
+  } else if (choosing) {
+    body = (
+      <div className="space-y-3">
+        <h2 className="text-xl font-bold">{rosterVisits.length ? 'Which job are you at?' : 'No job on your schedule today'}</h2>
+        {rosterVisits.map((entry) => (
+          <Button key={entry.id} variant="outline" onClick={() => choose(String(entry.id))} className="h-auto min-h-12 w-full flex-col items-start gap-1 whitespace-normal py-3 text-left text-base">
+            <span className="font-semibold">{entry.job.name}</span>
+            <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {entry.slot_start}–{entry.span_end}
+              <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]}>{rosterStatusLabel(entry)}</StatusBadge>
+            </span>
+          </Button>
+        ))}
+        <p className="pt-2 text-base text-muted-foreground">Not for a job?</p>
+        <Button variant="secondary" onClick={() => choose('', 'check_in')} className={big}>Check in without a job</Button>
+        <Button variant="secondary" onClick={() => choose('', 'check_out')} className={big}>Check out without a job</Button>
+      </div>
+    );
+  } else if (visitBlocked) {
+    body = (
+      <div role="status" className="space-y-3">
+        <h2 className="text-xl font-bold">You cannot {verb} yet</h2>
+        <p className="text-base">
+          {requestedVisitMissing ? 'This job is not on your schedule for today. Ask your supervisor.'
+            : selectedEntry.status === 'scheduled' ? `Check in opens at ${selectedEntry.slot_start}.`
+            : ['completed', 'auto_closed'].includes(selectedEntry.status) ? 'This job is done for today. There is nothing more to do.'
+            : 'Check in is closed for this job. Ask your supervisor.'}
+        </p>
+        {selectedEntry && <Button asChild variant="outline" className={big}><Link to={`/dashboard/jobs/${jobId}`}>Open this job</Link></Button>}
+        <Button variant="secondary" onClick={() => refetchRoster()} className={big}>Try again</Button>
+        <Button asChild variant="ghost" className={big}><Link to="/dashboard">Back to home</Link></Button>
+      </div>
+    );
+  } else {
+    const title = {
+      photo: attendanceType === 'check_in' ? 'Take a photo of the site' : 'Take a photo of the site before you leave',
+      report: inlineReport ? 'Tell us about today’s work' : `Add your ${reportLabel}`,
+      location: 'Allow location so we know you are on site',
+    }[step];
+    const last = step === 'location';
+    body = (
+      <div className="space-y-5">
         <div>
-          <label htmlFor="attendance-job" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-            Today&apos;s assignment
-          </label>
-          <select
-            id="attendance-job"
-            value={rosterEntryId}
-            onChange={(event) => {
-              setSelectedVisitId(event.target.value);
-              setManualLocation(null);
-              handleRemovePhoto();
-              handleCloseCamera();
-              setReportFile(null);
-              setReportData(emptyReport());
-              progressPhotos.reset();
-              setFormError('');
-              setFieldErrors({});
-            }}
-            disabled={rosterLoading || (Boolean(rosterError) && todayRoster.length === 0)}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">No job / General attendance</option>
-            {rosterVisits.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.span_slots > 1 ? 'Full day' : `Slot ${entry.slot_number}`} · {entry.slot_start}–{entry.span_end} · {entry.job.name} · {entry.status.replaceAll('_', ' ')}
-              </option>
-            ))}
-          </select>
-          {rosterLoading && <p className="mt-1 text-xs text-muted-foreground">Loading today&apos;s roster…</p>}
-          {rosterError && (
-            <div className="mt-2 space-y-2"><p role="alert" className="text-xs text-warning">{getApiErrorMessage(rosterError)}</p><Button type="button" variant="secondary" size="sm" onClick={() => refetchRoster()}>Retry roster</Button></div>
-          )}
-        </div>
-        {!selectedEntry && !requestedVisitMissing && (
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant={attendanceType === 'check_in' ? 'primary' : 'secondary'} onClick={() => setAttendanceType('check_in')}>
-            Check In
-          </Button>
-          <Button type="button" variant={attendanceType === 'check_out' ? 'primary' : 'secondary'} onClick={() => setAttendanceType('check_out')}>
-            Check Out
-          </Button>
-        </div>
-        )}
-        {!rosterLoading && visitBlocked ? (
-          <div role="status" className="rounded-lg border border-border bg-muted/30 p-4 text-sm space-y-2">
-            <p>{requestedVisitMissing ? 'This job is not on your schedule for today. Choose another assignment above or contact your supervisor.'
-              : selectedEntry.status === 'blocked' ? 'Start this job before checking in.'
-              : selectedEntry.status === 'scheduled' ? `Check-in opens at ${selectedEntry.slot_start}.`
-              : ['completed', 'auto_closed'].includes(selectedEntry.status) ? 'This visit is already closed. Your records are below.'
-              : 'Check-in is no longer available for this visit. Contact your supervisor.'}</p>
-            {selectedEntry && <Link className="inline-block font-semibold text-primary underline" to={`/dashboard/jobs/${jobId}`}>Open this job</Link>}
-            <Button type="button" variant="outline" size="sm" onClick={() => refetchRoster()}>Refresh schedule</Button>
+          <p className="text-sm font-semibold text-muted-foreground">
+            Step {stepIndex + 1} of {steps.length}{selectedEntry ? ` · ${selectedEntry.job.name}` : ''}
+          </p>
+          <div className="mt-2 h-2 rounded-full bg-muted" aria-hidden="true">
+            <div className="h-2 rounded-full bg-primary" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
           </div>
-        ) : selectedEntry ? (
-          <p className="text-sm text-muted-foreground">{attendanceType === 'check_out'
-            ? 'Ready to leave? Add your site photo and report, then check out. This finishes your visit, not the whole job.'
-            : 'At the site? Take a photo and check in. Your job and location are already filled in.'}</p>
-        ) : null}
-        <fieldset disabled={Boolean(visitBlocked) || rosterLoading || Boolean(rosterError)} className="space-y-4 min-w-0">
-        <div>
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-            Attendance Photo <span className="text-destructive">*</span>
-          </label>
-
-          {photoPreview ? (
-            <div className="relative">
-              <img
-                src={photoPreview}
-                alt="Attendance"
-                className="w-full h-48 object-cover rounded-lg border border-border"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label="Remove attendance photo"
-                onClick={handleRemovePhoto}
-                className="absolute right-2 top-2 size-8 rounded-full bg-background/80 p-0 text-foreground hover:bg-background"
-              >
-                <CircleX size={22} />
-              </Button>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => openCamera()}
-              disabled={openingCamera}
-              className="h-36 w-full flex-col rounded-lg border-2 border-dashed bg-background hover:bg-secondary"
-            >
-              <Camera size={32} className="text-muted-foreground" />
-              <span className="text-sm text-muted-foreground font-medium">
-                {openingCamera ? 'Opening camera...' : 'Click to capture photo'}
-              </span>
-              <span className="text-xs text-muted-foreground">Required for attendance</span>
-            </Button>
-          )}
-          {fieldErrors.photo ? <p className="mt-1 text-xs text-destructive">{fieldErrors.photo}</p> : null}
-          {cameraOpen && (
-            <div className="mt-3 space-y-3">
-              <video ref={videoRef} autoPlay playsInline muted className="w-full h-56 rounded-lg border border-border bg-muted object-cover" />
-              <div className="flex gap-2">
-                <Button type="button" variant="primary" className="flex-1" onClick={handleCapturePhoto}>
-                  Capture
-                </Button>
-                <Button type="button" className="flex-1" onClick={handleSwitchCamera} disabled={openingCamera}>
-                  <SwitchCamera size={16} />
-                  {facingMode === 'environment' ? 'Front' : 'Back'}
-                </Button>
-                <Button type="button" className="flex-1" onClick={handleCloseCamera}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-
+          <h2 className="mt-3 text-2xl font-bold">{title}</h2>
         </div>
 
-        {attendanceType === 'check_out' && (
-          <div className="space-y-4 rounded-lg border border-border p-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">
-              {reportLabel} <span className="text-destructive">*</span>
-            </p>
-            {selectedEntry && filesDailyInstallationReport(selectedJobType) && (
-              <label className="block text-sm font-medium">
-                How would you like to add your report?
-                <select value={reportMode} onChange={(event) => setReportMode(event.target.value)} className="mt-2 w-full rounded-lg border border-border bg-background px-3 py-2">
-                  <option value="form">Fill it in here</option>
-                  <option value="upload">Upload a report I already have</option>
-                </select>
-              </label>
-            )}
-            {inlineReport ? (
+        {step === 'photo' && (
+          <div className="space-y-3">
+            <input ref={photoInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
+            {photoPreview ? (
               <>
-                <p className="text-sm text-muted-foreground">We create and submit the report when you check out. No download or re-upload needed.</p>
-                <DailyReportForm reportData={reportData} setReportData={setReportData} progressPhotos={progressPhotos.photos} onAddPhotos={progressPhotos.add} onRemovePhoto={progressPhotos.remove} />
-                {fieldErrors.report_data && <p role="alert" className="text-xs text-destructive">{fieldErrors.report_data}</p>}
+                <img src={photoPreview} alt="Your site photo" className="h-64 w-full rounded-lg border border-border object-cover" />
+                <Button variant="outline" onClick={() => photoInputRef.current?.click()} className={big}><Camera /> Retake photo</Button>
               </>
             ) : (
+              <Button variant="outline" onClick={() => photoInputRef.current?.click()} className="h-40 w-full flex-col border-2 border-dashed text-base">
+                <Camera className="size-10" /> Take photo
+              </Button>
+            )}
+            {fieldErrors.photo && <Message>{fieldErrors.photo}</Message>}
+            {hasDraft && !photoFile && <Message tone="warning">We kept what you wrote. Take the photo again to continue.</Message>}
+          </div>
+        )}
+
+        {step === 'report' && (inlineReport ? (
+          <div className="space-y-5">
+            <DailyReportForm reportData={reportData} setReportData={setReportData} progressPhotos={progressPhotos.photos} onAddPhotos={progressPhotos.add} onRemovePhoto={progressPhotos.remove} />
+            {fieldErrors.report_data && <Message>{fieldErrors.report_data}</Message>}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-base text-muted-foreground">Choose the filled report: PDF, photo or Word file, up to 10 MB.</p>
+            <input aria-label={`Choose ${reportLabel}`} type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" onChange={handleReportFile} className="min-h-12 w-full rounded-md border border-input bg-background px-3 py-2 text-base" />
+            {reportFile && <p className="text-base text-success">Chosen: {reportFile.name}</p>}
+            {fieldErrors.report_file && <Message>{fieldErrors.report_file}</Message>}
+          </div>
+        ))}
+
+        {step === 'location' && (
+          <div className="space-y-3">
+            <p className="text-base text-muted-foreground">Your phone will ask to share your location. Tap Allow. Your photo{attendanceType === 'check_out' ? ' and report are' : ' is'} ready.</p>
+            {locationError && <Message>{locationError}</Message>}
+            {formError && <Message tone={unconfirmed ? 'warning' : 'destructive'}>{unconfirmed ? formError : `${formError} Your photo${attendanceType === 'check_out' ? ' and report are' : ' is'} still here. Tap Try again.`}</Message>}
+          </div>
+        )}
+
+        {sundayPanel}
+
+        {last ? (
+          <Button loading={locating || isPending || verifying} loadingLabel={locating ? 'Finding your location…' : verifying ? 'Checking if it was sent…' : 'Sending…'} onClick={handleSubmit} className={big}>
+            <MapPin /> {locationError || formError ? 'Try again' : `Allow location and ${verb}`}
+          </Button>
+        ) : (
+          step === 'photo' && !photoFile
+            ? <Button onClick={() => photoInputRef.current?.click()} className={big}><Camera /> Take photo</Button>
+            : <Button onClick={next} className={big}>Next</Button>
+        )}
+        {stepIndex > 0 && !locating && !isPending && !verifying && (
+          <Button variant="ghost" onClick={() => { setFieldErrors({}); setStepIndex(stepIndex - 1); }} className={big}>Back</Button>
+        )}
+      </div>
+    );
+  }
+
+  const showHistory = done || choosing || visitBlocked || unconfirmed || (rosterError && rosterVisits.length === 0);
+
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
+      <Card title="Check in/out" padding="p-5">
+        {rosterError && rosterVisits.length > 0 && <div className="mb-4"><Message tone="warning">Your schedule could not refresh. Showing the last saved schedule.</Message></div>}
+        {sundayError && <div className="mb-4"><Message tone="warning">Sunday requests did not load. {sundayError}</Message></div>}
+        {body}
+      </Card>
+
+      {showHistory && (
+        <Card title="Your recent check-ins" padding="p-5">
+          <div className="space-y-3">
+            {missingReports.length > 0 && (
+              <Message>Report missing for: {missingReports.map((item) => `${item.job_id ? `job ${item.job_id}` : 'no-job day'} (${item.attendance_date})`).join(', ')}</Message>
+            )}
+            {isLoading ? (
+              <p role="status" className="text-base text-muted-foreground">Loading…</p>
+            ) : attendanceError && records.length === 0 ? (
+              <div className="space-y-3">
+                <Message>Your check-ins did not load. {getApiErrorMessage(attendanceError)}</Message>
+                <Button variant="secondary" onClick={() => refetchAttendance()} className={big}>Try again</Button>
+              </div>
+            ) : records.length === 0 ? (
+              <p className="text-base text-muted-foreground">No check-ins yet.</p>
+            ) : (
               <>
-                <p className="text-xs text-muted-foreground">Upload the completed report: PDF, JPG, PNG, DOC or DOCX · maximum 10 MB.</p>
-                <input aria-label={`Upload completed ${reportLabel}`} type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" onChange={handleReportFile} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" required />
-                {fieldErrors.report_file && <p role="alert" className="text-xs text-destructive">{fieldErrors.report_file}</p>}
+                {attendanceError && <Message tone="warning">Showing saved check-ins. The latest ones did not load.</Message>}
+                <ul className="max-h-96 space-y-2 overflow-y-auto">
+                  {records.map((r) => (
+                    <li key={r.id} className="rounded-lg border border-border p-3 text-base">
+                      <p className="font-semibold">{r.attendance_type === 'check_out' ? 'Checked out' : 'Checked in'} · {formatters.dateTime(r.recorded_at)}</p>
+                      <p className="text-muted-foreground">{r.job_id ? (jobs.find((job) => job.id === r.job_id)?.name || `Job ${r.job_id}`) : 'No job'}</p>
+                      {r.report_status === 'submitted_late' && <p className="font-semibold text-destructive">Report sent late</p>}
+                      {r.report_document_url && <a href={r.report_document_url} download target="_blank" rel="noreferrer" className="font-medium text-primary underline">View report</a>}
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
+            <Button variant="outline" onClick={() => { setRequestDate(nextSundayISO()); fetchSundayRequests(); setSundayModalVisible(true); }} className={big}>
+              Sunday work requests
+            </Button>
           </div>
-        )}
+        </Card>
+      )}
 
-        <div>
-          <label htmlFor="attendance-location" className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 block">
-            Site Location <span className="text-destructive">*</span>
-          </label>
-          <input
-            id="attendance-location"
-            type="text"
-            value={manualLocation}
-            onChange={(e) => setManualLocation(e.target.value)}
-            placeholder="Site name, landmark, floor, or area"
-            maxLength={255}
-            required
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
-          />
-          {fieldErrors.manual_location ? <p className="mt-1 text-xs text-destructive">{fieldErrors.manual_location}</p> : null}
-        </div>
-
-        <Button
-          type="submit"
-          variant="primary"
-          className="w-full"
-          disabled={isPending || locating || !photoFile}
-        >
-          <MapPin size={16} />
-          {locating ? 'Getting location…' : isPending ? 'Saving…' : attendanceType === 'check_in' ? 'Check in' : 'Submit report & check out'}
-        </Button>
-        </fieldset>
-        </fieldset>
-      </form>
-      <div className="mb-4">
-        <Button
-          variant="outline"
-          type="button"
-          onClick={() => {
-            setRequestDate(nextSundayISO());
-            fetchSundayRequests();
-            setSundayModalVisible(true);
-          }}
-          className="w-full justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">Manage Sunday Work Requests</span>
-          </div>
-        </Button>
-      </div>
-
-
-      <div className="space-y-2">
-        {missingReports.length > 0 && (
-          <div className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
-            <strong>Daily report required:</strong> {missingReports.map((item) => `${item.job_id ? `Job ${item.job_id}` : 'General attendance'} (${item.attendance_date})`).join(', ')}
-          </div>
-        )}
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Attendance Records ({records.length})
-        </p>
-
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : attendanceError && records.length === 0 ? (
-          <div className="space-y-2">
-            <p className="text-sm text-destructive">{getApiErrorMessage(attendanceError)}</p>
-            <Button type="button" variant="secondary" size="sm" onClick={() => refetchAttendance()}>Retry</Button>
-          </div>
-        ) : records.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No attendance recorded yet.</p>
-        ) : (
-          <div className="space-y-2 max-h-96 overflow-y-auto">
-            {attendanceError ? <p role="alert" className="text-xs text-warning">Showing saved records. {getApiErrorMessage(attendanceError)}</p> : null}
-            {records.map((r) => (
-              <div
-                key={r.id}
-                className="rounded-lg border border-border bg-secondary/50 p-3 text-xs space-y-1"
-              >
-                <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                  <Phone size={13} />
-                  {r.phone}
-                </div>
-                <div className="font-semibold text-primary">
-                  {r.attendance_type === 'check_out' ? 'Check Out' : 'Check In'}
-                </div>
-                <div className="text-foreground">
-                  Job: {r.job_id ? (jobs.find((job) => job.id === r.job_id)?.name || `#${r.job_id}`) : 'None'}
-                </div>
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <MapPin size={13} />
-                  {Number(r.latitude).toFixed(6)}, {Number(r.longitude).toFixed(6)}
-                </div>
-                {r.manual_location && (
-                  <div className="text-muted-foreground">
-                    Location: {r.manual_location}
-                  </div>
-                )}
-                {r.photo_url && (
-                  <img
-                    src={r.photo_url}
-                    alt="Attendance"
-                    className="w-full h-28 object-cover rounded-md mt-1"
-                  />
-                )}
-                {r.report_document_url && (
-                  <a href={r.report_document_url} download target="_blank" rel="noreferrer" className="inline-block font-medium text-primary underline">
-                    View submitted report
-                  </a>
-                )}
-                {r.report_status === 'submitted_late' && <div className="font-semibold text-destructive">Submitted late</div>}
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Clock size={13} />
-                  {formatters.dateTime(r.recorded_at)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      <Modal isOpen={sundayModalVisible} onClose={() => setSundayModalVisible(false)} title="Sunday Work Requests">
+      <Modal isOpen={sundayModalVisible} onClose={() => setSundayModalVisible(false)} title="Sunday work requests">
         <div className="space-y-6">
           <div className="space-y-3">
-            <label htmlFor="sunday-request-date" className="text-sm font-semibold text-foreground">Request date</label>
-            <input
-              id="sunday-request-date"
-              type="date"
-              value={requestDate}
-              onChange={(e) => setRequestDate(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-            />
+            <label htmlFor="sunday-request-date" className="text-base font-semibold text-foreground">Date</label>
+            <Input id="sunday-request-date" type="date" value={requestDate} onChange={(e) => setRequestDate(e.target.value)} className="h-12 text-base md:text-base" />
             {selectedSundayRequest ? (
-              <p className="text-sm text-muted-foreground">
-                A request for this date is already {selectedSundayRequest.status}.
-              </p>
+              <p className="text-base text-muted-foreground">A request for this date is already {selectedSundayRequest.status}.</p>
             ) : (
               <>
-                <label htmlFor="sunday-request-reason" className="text-sm font-semibold text-foreground block">Reason</label>
-                <textarea
-                  id="sunday-request-reason"
-                  value={sundayReason}
-                  onChange={(e) => setSundayReason(e.target.value)}
-                  placeholder="Reason (optional)"
-                  maxLength={500}
-                  rows={2}
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-                />
-                <Button type="button" disabled={sundaySubmitting} onClick={() => submitSundayRequest(true)} className="w-full">
-                  {sundaySubmitting ? 'Sending...' : 'Request Sunday work'}
+                <label htmlFor="sunday-request-reason" className="block text-base font-semibold text-foreground">Reason (optional)</label>
+                <Input id="sunday-request-reason" value={sundayReason} onChange={(e) => setSundayReason(e.target.value)} maxLength={500} className="h-12 text-base md:text-base" />
+                <Button disabled={sundaySubmitting} onClick={() => submitSundayRequest(true)} className={big}>
+                  {sundaySubmitting ? 'Sending…' : 'Ask to work this day'}
                 </Button>
               </>
             )}
           </div>
-
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-foreground">Previous Requests</h4>
+            <h4 className="text-base font-semibold text-foreground">Earlier requests</h4>
             {sundayRequests.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No requests found.</p>
+              <p className="text-base text-muted-foreground">No requests yet.</p>
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <ul className="max-h-60 space-y-2 overflow-y-auto pr-1">
                 {sundayRequests.map((req) => (
-                  <div key={req.id} className="rounded-lg border border-border p-3 space-y-1">
+                  <li key={req.id} className="space-y-1 rounded-lg border border-border p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-foreground">{req.request_date}</span>
+                      <span className="text-base font-semibold text-foreground">{req.request_date}</span>
                       <StatusBadge tone={req.status === 'approved' ? 'success' : req.status === 'rejected' ? 'danger' : 'warning'}>{req.status}</StatusBadge>
                     </div>
-                    {req.reason && <p className="text-xs text-muted-foreground mt-1">Reason: {req.reason}</p>}
-                    {req.review_notes && <p className="text-xs text-muted-foreground mt-1">Notes: {req.review_notes}</p>}
-                  </div>
+                    {req.reason && <p className="text-sm text-muted-foreground">Reason: {req.reason}</p>}
+                    {req.review_notes && <p className="text-sm text-muted-foreground">Notes: {req.review_notes}</p>}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
         </div>
       </Modal>
-    </Card>
+    </div>
   );
 };
 

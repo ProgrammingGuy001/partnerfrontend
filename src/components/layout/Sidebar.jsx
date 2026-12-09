@@ -1,19 +1,28 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { House, CircleCheck, X, FileText, Camera, ClipboardList, Package, CalendarDays } from 'lucide-react';
+import { House, CircleCheck, X, FileText, Camera, Package, CalendarDays } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { useUIStore } from '@store/uiStore';
 import { isAccountReady } from '@utils/account';
 import Button from '@components/common/Button';
 
-const menuItems = [
-  { name: 'Today & my jobs', path: '/dashboard', icon: House },
-  { name: 'Account setup', path: '/verification', icon: CircleCheck },
-  { name: 'Request materials', path: '/site-requisite', icon: FileText },
-  { name: 'Check in / Check out', path: '/attendance', icon: Camera },
-  { name: 'My schedule', path: '/roster', icon: CalendarDays },
-  { name: 'Download report copy', path: '/daily-report', icon: ClipboardList },
-  { name: 'Receive deliveries', path: '/site-grn', icon: Package },
+const groups = [
+  { title: null, items: [{ name: 'Home', path: '/dashboard', icon: House }] },
+  {
+    title: 'At the site',
+    items: [
+      { name: 'Check in/out', path: '/attendance', icon: Camera },
+      { name: 'My schedule', path: '/roster', icon: CalendarDays },
+    ],
+  },
+  {
+    title: 'Materials',
+    items: [
+      { name: 'Order materials', path: '/site-requisite', icon: FileText },
+      { name: 'Materials received', path: '/site-grn', icon: Package },
+    ],
+  },
+  { title: 'My account', items: [{ name: 'Account setup', path: '/verification', icon: CircleCheck }] },
 ];
 
 const Sidebar = () => {
@@ -53,39 +62,46 @@ const Sidebar = () => {
           </Button>
         </div>
 
-        <p className="px-5 pt-5 pb-2 text-xs font-medium text-muted-foreground">
-          {ready ? 'My work' : 'Getting started'}
-        </p>
-        {!ready && <p className="px-5 pb-4 text-sm text-muted-foreground">Finish account setup to open your jobs and schedule.</p>}
+        {!ready && <p className="px-5 py-4 text-base text-muted-foreground">Finish account setup to open your jobs and schedule.</p>}
+        {ready && <div className="pt-3" />}
 
         <nav className="flex-1 overflow-y-auto px-3">
-          <ul className="space-y-0.5">
-            {menuItems.filter((item) => ready || item.path === '/verification').map((item) => (
-              <li key={item.path}>
-                <NavLink
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${isActive
-                      ? 'bg-accent font-medium text-accent-foreground'
-                      : 'text-foreground hover:bg-accent/50'
-                    }`
-                  }
-                  onClick={() => {
-                    if (window.innerWidth < 1024) {
-                      setSidebarOpen(false);
-                    }
-                  }}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <item.icon className={`size-5 ${isActive ? '' : 'text-muted-foreground'}`} aria-hidden="true" />
-                      <span>{item.name}</span>
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+          {groups.map((group) => {
+            const items = group.items.filter((item) => ready || item.path === '/verification');
+            if (items.length === 0) return null;
+            return (
+              <div key={group.title || 'home'} className="mb-3">
+                {group.title && <p className="px-3 pb-1 text-sm font-medium text-muted-foreground">{group.title}</p>}
+                <ul className="space-y-0.5">
+                  {items.map((item) => (
+                  <li key={item.path}>
+                    <NavLink
+                      to={item.path}
+                      className={({ isActive }) =>
+                        `flex min-h-12 items-center gap-3 rounded-lg px-3 text-base transition-colors ${isActive
+                          ? 'bg-accent font-medium text-accent-foreground'
+                          : 'text-foreground hover:bg-accent/50'
+                        }`
+                      }
+                      onClick={() => {
+                        if (window.innerWidth < 1024) {
+                          setSidebarOpen(false);
+                        }
+                      }}
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <item.icon className={`size-5 ${isActive ? '' : 'text-muted-foreground'}`} aria-hidden="true" />
+                          <span>{item.name}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </nav>
       </aside>
     </>

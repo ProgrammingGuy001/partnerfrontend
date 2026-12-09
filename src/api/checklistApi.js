@@ -120,13 +120,14 @@ export const checklistApi = {
   },
 
   // Upload file to job media, then link it on checklist item status
-  uploadDocument: async (jobId, checklistId, itemId, file, comment = null) => {
+  // `file` may be an already uploaded file URL (a retry): then the upload is skipped.
+  uploadDocument: async (jobId, checklistId, itemId, file, comment = null, onUploaded = null) => {
     try {
-      const uploadResponse = await uploadJobProgress(jobId, file);
-      const fileUrl = uploadResponse?.file_url;
+      const fileUrl = typeof file === 'string' ? file : (await uploadJobProgress(jobId, file))?.file_url;
       if (!fileUrl) {
         throw new Error('Upload succeeded but file URL was not returned');
       }
+      onUploaded?.(fileUrl);
 
       const statusPayload = {
         document_link: fileUrl,

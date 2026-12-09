@@ -1,38 +1,23 @@
 // components/Checklist/ChecklistHeader.jsx
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import Card from '../common/Card';
 import Button from '../common/Button';
 
 const ChecklistHeader = ({ jobTitle, checklistName, checklistDescription }) => {
-  const navigate = useNavigate();
-
-  const handleBack = () => {
-    navigate(-1);
-  };
-
+  const { jobId } = useParams();
   return (
-    <Card>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={handleBack}
-        className="mb-4"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>Back to Job</span>
+    <header className="space-y-2">
+      <Button asChild variant="ghost" className="-ml-3 h-12">
+        <Link to={`/dashboard/jobs/${jobId}`}>
+          <ArrowLeft className="size-5" aria-hidden="true" />
+          Back to job
+        </Link>
       </Button>
-
-      <div className="mt-4">
-        <p className="text-sm text-muted-foreground uppercase tracking-wide">Checklist</p>
-        <h2 className="text-xl font-semibold text-foreground">{checklistName}</h2>
-        {jobTitle ? <p className="mt-1 text-sm font-medium text-foreground">{jobTitle}</p> : null}
-        {checklistDescription && (
-          <p className="text-sm text-muted-foreground mt-2">{checklistDescription}</p>
-        )}
-      </div>
-    </Card>
+      <h1 className="text-2xl font-semibold text-foreground">{checklistName}</h1>
+      {jobTitle ? <p className="text-base text-muted-foreground">{jobTitle}</p> : null}
+      {checklistDescription && <p className="text-base text-muted-foreground">{checklistDescription}</p>}
+    </header>
   );
 };
 

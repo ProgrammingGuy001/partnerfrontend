@@ -2,73 +2,49 @@ import React from 'react';
 import JobCard from './JobCard';
 import { useDashboardStore } from '@store/dashboardStore';
 import { FolderOpen } from 'lucide-react';
-import { JOB_STATUS, JOB_STATUS_LABELS } from '@utils/constants';
+import { JOB_STATUS } from '@utils/constants';
 import Button from '@components/common/Button';
 import Card from '@components/common/Card';
 
 const JobList = ({ searchTerm = '', onClearSearch }) => {
-  const { getFilteredJobs, activeFilter, jobs, setActiveFilter } = useDashboardStore();
+  const jobs = useDashboardStore((state) => state.jobs);
   const query = searchTerm.trim().toLowerCase();
-  const filteredJobs = getFilteredJobs().filter((job) => {
-    if (!query) return true;
-    return [
-      job.id,
-      job.name,
-      job.customer_name,
-      job.type,
-      job.city,
-      job.state,
-      job.pincode,
-    ].some((value) => String(value ?? '').toLowerCase().includes(query));
-  });
-  const activeFilterLabel = JOB_STATUS_LABELS[activeFilter] || 'Selected';
+  const matches = jobs.filter((job) => !query || [
+    job.id, job.name, job.customer_name, job.type, job.city, job.state, job.pincode,
+  ].some((value) => String(value ?? '').toLowerCase().includes(query)));
+  const open = matches.filter((job) => job.status !== JOB_STATUS.COMPLETED);
+  const done = matches.filter((job) => job.status === JOB_STATUS.COMPLETED);
 
-  if (filteredJobs.length === 0) {
+  if (matches.length === 0) {
     return (
-      <Card
-        className="border-dashed shadow-none"
-        padding="flex flex-col items-center gap-3 px-6 py-10 text-center"
-      >
-          <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <FolderOpen className="size-5" aria-hidden="true" />
-          </span>
-          <h3 className="text-base font-semibold">No jobs here</h3>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {jobs.length === 0
-              ? 'Your assigned jobs will appear here. Contact your supervisor if you are expecting work.'
-              : query
-              ? 'No jobs match your search in this status.'
-              : `No jobs are currently marked as ${activeFilterLabel.toLowerCase()}.`}
-          </p>
-          {query && onClearSearch && <Button variant="outline" onClick={onClearSearch}>Clear search</Button>}
-          {!query && jobs.some((job) => job.status === JOB_STATUS.CREATED) && activeFilter !== JOB_STATUS.CREATED && (
-            <Button variant="outline" onClick={() => setActiveFilter(JOB_STATUS.CREATED)}>Show jobs ready to start</Button>
-          )}
-          {!query && activeFilter !== JOB_STATUS.IN_PROGRESS && (
-            <Button
-              variant="outline"
-              onClick={() => setActiveFilter(JOB_STATUS.IN_PROGRESS)}
-            >
-              Show jobs in progress
-            </Button>
-        )}
+      <Card className="border-dashed shadow-none" padding="flex flex-col items-center gap-3 px-6 py-10 text-center">
+        <FolderOpen className="size-6 text-muted-foreground" aria-hidden="true" />
+        <p className="text-lg font-semibold">No jobs found</p>
+        <p className="max-w-sm text-base text-muted-foreground">
+          {query ? 'No job matches your search.' : 'Your jobs will show here. Ask your supervisor if you expect work.'}
+        </p>
+        {query && onClearSearch && <Button variant="outline" className="h-12" onClick={onClearSearch}>Clear search</Button>}
       </Card>
     );
   }
 
+  const list = (items) => (
+    <Card className="shadow-none" padding="p-0">
+      <ul className="divide-y">{items.map((job) => <JobCard key={job.id} job={job} />)}</ul>
+    </Card>
+  );
+
   return (
-    <div className="space-y-2">
-      <p className="px-1 text-xs text-muted-foreground" aria-live="polite">
-        Showing <span className="font-mono text-foreground tabular-nums">{filteredJobs.length}</span> of{' '}
-        <span className="font-mono tabular-nums">{jobs.length}</span> · {activeFilterLabel}
-      </p>
-      <Card className="shadow-none" padding="p-0">
-        <ul className="divide-y">
-          {filteredJobs.map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
-        </ul>
-      </Card>
+    <div className="space-y-4">
+      {open.length > 0 ? list(open) : <p className="px-1 text-base text-muted-foreground">No open jobs right now.</p>}
+      {done.length > 0 && (
+        <details className="space-y-2">
+          <summary className="flex min-h-12 cursor-pointer items-center px-1 text-base font-semibold">
+            Done jobs ({done.length})
+          </summary>
+          {list(done)}
+        </details>
+      )}
     </div>
   );
 };

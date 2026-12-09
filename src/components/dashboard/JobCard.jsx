@@ -9,7 +9,7 @@ import { ChevronRight } from 'lucide-react';
 
 const getDueMeta = (deliveryDate) => {
   if (!deliveryDate) {
-    return { label: 'No delivery date', className: 'text-muted-foreground' };
+    return { label: 'No date', className: 'text-muted-foreground' };
   }
 
   const due = new Date(deliveryDate);
@@ -24,14 +24,14 @@ const getDueMeta = (deliveryDate) => {
   if (days === 0) {
     return { label: 'Due today', className: 'text-warning' };
   }
-  return { label: `Due in ${days} day${days === 1 ? '' : 's'}`, className: 'text-muted-foreground' };
+  return { label: days === 1 ? 'Due tomorrow' : `Due in ${days} days`, className: 'text-muted-foreground' };
 };
 
 // One row of the job queue. The whole row is a link so it is one large tap target.
 const JobCard = ({ job }) => {
   const user = useAuthStore((state) => state.user);
   const dueMeta = job.status === JOB_STATUS.COMPLETED
-    ? { label: 'Delivered', className: 'text-success' }
+    ? { label: 'Done', className: 'text-success' }
     : getDueMeta(job.delivery_date);
   const details = [job.city, job.type?.replaceAll('_', ' ')].filter(Boolean).join(' · ');
 
@@ -39,21 +39,21 @@ const JobCard = ({ job }) => {
     <li>
       <Link
         to={`/dashboard/jobs/${job.id}`}
-        className="flex flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 sm:px-5"
+        className="flex flex-col gap-1.5 px-4 min-h-14 py-4 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 sm:px-5"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-sm text-muted-foreground tabular-nums">#{job.id}</span>
+          <span className="font-mono text-base text-muted-foreground tabular-nums">#{job.id}</span>
           <StatusBadge tone={JOB_STATUS_TONE[job.status]}>{JOB_STATUS_LABELS[job.status] || job.status}</StatusBadge>
         </div>
-        <p className="truncate text-base font-semibold">{job.name || job.customer_name || 'Untitled job'}</p>
-        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-          <span className="min-w-0 truncate capitalize">{details || 'Location pending'}</span>
+        <p className="truncate text-lg font-semibold">{job.name || job.customer_name || 'Untitled job'}</p>
+        <div className="flex items-center justify-between gap-3 text-base text-muted-foreground">
+          <span className="min-w-0 truncate capitalize">{details || 'Location not set'}</span>
           <span className="flex shrink-0 items-center gap-1">
             {!user?.is_internal && job.rate != null && (
               <span className="font-mono text-foreground tabular-nums">{formatters.currency(job.rate)} ·</span>
             )}
             <span className={dueMeta.className}>{dueMeta.label}</span>
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight className="size-5" aria-hidden="true" />
           </span>
         </div>
       </Link>

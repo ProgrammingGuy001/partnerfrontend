@@ -15,12 +15,14 @@ export const JOB_STATUS = {
   PAUSED: 'paused',
 };
 
-// Job Status Labels
+// Job status in plain words for installers. Every screen uses this one list.
 export const JOB_STATUS_LABELS = {
-  [JOB_STATUS.CREATED]: 'Created',
-  [JOB_STATUS.IN_PROGRESS]: 'In Progress',
-  [JOB_STATUS.COMPLETED]: 'Completed',
+  [JOB_STATUS.CREATED]: 'Not started',
+  pending_approval: 'Waiting for approval',
+  creation_rejected: 'Rejected',
+  [JOB_STATUS.IN_PROGRESS]: 'Working',
   [JOB_STATUS.PAUSED]: 'Paused',
+  [JOB_STATUS.COMPLETED]: 'Done',
 };
 
 // Job Status Colors (Tailwind classes)

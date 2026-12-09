@@ -33,9 +33,7 @@ export const useJobDetail = (jobId) => {
 export const useStartJob = (jobId) => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ otp, notes }) => (otp
-            ? dashboardApi.verifyStartOtp(jobId, otp, notes)
-            : dashboardApi.startJob(jobId, notes)),
+        mutationFn: ({ notes } = {}) => dashboardApi.startJob(jobId, notes),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['partner-job', jobId] });
             queryClient.invalidateQueries({ queryKey: ['partner-job-history', jobId] });
@@ -43,18 +41,12 @@ export const useStartJob = (jobId) => {
         },
     });
 };
-
-export const useRequestStartOtp = (jobId) => useMutation({
-    mutationFn: () => dashboardApi.requestStartOtp(jobId),
-});
 
 // Finishing invalidates the same three views starting does.
 export const useFinishJob = (jobId) => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ otp, notes, ...documents }) => (otp
-            ? dashboardApi.verifyEndOtp(jobId, otp, notes, documents)
-            : dashboardApi.finishJob(jobId, notes, documents)),
+        mutationFn: ({ notes, ...documents } = {}) => dashboardApi.finishJob(jobId, notes, documents),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['partner-job', jobId] });
             queryClient.invalidateQueries({ queryKey: ['partner-job-history', jobId] });
@@ -62,10 +54,6 @@ export const useFinishJob = (jobId) => {
         },
     });
 };
-
-export const useRequestEndOtp = (jobId) => useMutation({
-    mutationFn: () => dashboardApi.requestEndOtp(jobId),
-});
 
 export const useAttendance = () => {
     return useQuery({
@@ -85,6 +73,9 @@ export const useRecordAttendance = () => {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['partner-attendance'] });
             queryClient.invalidateQueries({ queryKey: ['partner-roster'] });
+            // Checking in can start or resume the job.
+            queryClient.invalidateQueries({ queryKey: ['partner-jobs'] });
+            queryClient.invalidateQueries({ queryKey: ['partner-job'] });
         },
     });
 };

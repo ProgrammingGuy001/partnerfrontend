@@ -115,6 +115,42 @@ const ChecklistPage = () => {
     }
   };
 
+  const documentActions = (
+    <div className="space-y-4">
+        <Button variant="outline" className="h-12 text-base" onClick={exportChecklist} loading={isExporting} loadingLabel="Exporting…">
+          Download PDF
+        </Button>
+        <div className="space-y-3">
+          <p className="text-base text-muted-foreground">Filled this checklist on paper? Upload it here instead.</p>
+          {checklist.document_link && (
+            <a href={checklist.document_link} target="_blank" rel="noreferrer" className="inline-block text-base font-semibold text-primary underline underline-offset-2">
+              See uploaded checklist
+            </a>
+          )}
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+            aria-label="Completed checklist file"
+            onChange={(event) => {
+              const file = event.target.files?.[0] || null;
+              if (file && file.size > MAX_DOCUMENT_BYTES) {
+                setSpreadsheet(null);
+                setDocumentError('That file is too big. Choose a file under 10 MB.');
+                return;
+              }
+              setSpreadsheet(file);
+              setDocumentError('');
+            }}
+            className="block w-full text-base text-muted-foreground file:mr-3 file:h-12 file:rounded-md file:border-0 file:bg-secondary file:px-4 file:text-base file:font-semibold file:text-secondary-foreground"
+          />
+          <Button className="h-12 text-base" onClick={uploadSpreadsheet} disabled={!spreadsheet || isSaving} loading={isSaving} loadingLabel="Uploading…">
+            {checklist.document_link ? 'Replace file' : 'Upload file'}
+          </Button>
+          {documentError && <p role="alert" className="text-base font-medium text-destructive">{documentError}</p>}
+        </div>
+      </div>
+  );
+
   return (
     <div className="mx-auto max-w-2xl space-y-4 pb-8">
       <ChecklistHeader
@@ -139,52 +175,21 @@ const ChecklistPage = () => {
         <>
           <ChecklistStats />
           {items.length === 0 ? (
-            <Card className="text-center">
-              <p className="font-semibold text-foreground">No items yet</p>
-              <p className="mt-1 text-sm text-muted-foreground">Ask your supervisor to add items to this checklist.</p>
-            </Card>
+            <p className="text-base text-muted-foreground">This checklist has no items. Use the PDF below.</p>
           ) : (
             items.map((item) => <ChecklistItem key={item.id} item={item} />)
           )}
         </>
       )}
 
-      <details className="rounded-xl border border-border bg-card p-4">
-        <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-foreground">Other options</summary>
-        <div className="mt-3 space-y-4">
-          <Button variant="outline" className="h-12 text-base" onClick={exportChecklist} loading={isExporting} loadingLabel="Exporting…">
-            Download PDF
-          </Button>
-          <div className="space-y-3">
-            <p className="text-base text-muted-foreground">Filled this checklist on paper? Upload it here instead.</p>
-            {checklist.document_link && (
-              <a href={checklist.document_link} target="_blank" rel="noreferrer" className="inline-block text-base font-semibold text-primary underline underline-offset-2">
-                See uploaded checklist
-              </a>
-            )}
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-              aria-label="Completed checklist file"
-              onChange={(event) => {
-                const file = event.target.files?.[0] || null;
-                if (file && file.size > MAX_DOCUMENT_BYTES) {
-                  setSpreadsheet(null);
-                  setDocumentError('File must be 10MB or smaller.');
-                  return;
-                }
-                setSpreadsheet(file);
-                setDocumentError('');
-              }}
-              className="block w-full text-base text-muted-foreground file:mr-3 file:h-12 file:rounded-md file:border-0 file:bg-secondary file:px-4 file:text-base file:font-semibold file:text-secondary-foreground"
-            />
-            <Button className="h-12 text-base" onClick={uploadSpreadsheet} disabled={!spreadsheet || isSaving} loading={isSaving} loadingLabel="Uploading…">
-              {checklist.document_link ? 'Replace file' : 'Upload file'}
-            </Button>
-            {documentError && <p role="alert" className="text-base font-medium text-destructive">{documentError}</p>}
-          </div>
-        </div>
-      </details>
+      {items.length === 0 && !checklist.completed_by_pdf ? (
+        <Card padding="p-4">{documentActions}</Card>
+      ) : (
+        <details className="rounded-xl border border-border bg-card p-4">
+          <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-foreground">Other options</summary>
+          <div className="mt-3">{documentActions}</div>
+        </details>
+      )}
     </div>
   );
 };

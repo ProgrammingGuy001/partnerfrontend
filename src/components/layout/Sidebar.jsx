@@ -55,12 +55,12 @@ const Sidebar = () => {
           </Button>
         </div>
 
-        {!ready && <p className="px-5 py-4 text-base text-muted-foreground">Finish account setup to open your jobs.</p>}
+        {!ready && <p className="px-5 py-4 text-base text-muted-foreground">Your jobs and check-in open once your supervisor approves your ID.</p>}
         {ready && <div className="pt-3" />}
 
         <nav className="flex-1 overflow-y-auto px-3">
           {groups.map((group) => {
-            const items = group.items.filter((item) => ready || item.path !== '/dashboard');
+            const items = group.items.filter((item) => ready || item.path === '/verification');
             if (items.length === 0) return null;
             return (
               <div key={group.title || 'home'} className="mb-3">

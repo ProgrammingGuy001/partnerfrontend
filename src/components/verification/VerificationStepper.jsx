@@ -5,19 +5,19 @@ import { VERIFICATION_STEPS } from '@utils/constants';
 const VerificationStepper = ({ currentStep, isPanVerified, isBankVerified, isIdVerified, isDocumentUploaded }) => {
   const steps = [
     {
-      id: VERIFICATION_STEPS.PAN,
-      name: 'PAN Verification',
-      description: 'Verify your PAN card',
-    },
-    {
-      id: VERIFICATION_STEPS.BANK,
-      name: 'Bank Details',
-      description: 'Add your bank account',
-    },
-    {
       id: VERIFICATION_STEPS.DOCUMENT,
       name: 'Identity document',
       description: isIdVerified ? 'Approved' : isDocumentUploaded ? 'Waiting for approval' : 'Send for approval',
+    },
+    {
+      id: VERIFICATION_STEPS.PAN,
+      name: 'PAN card',
+      description: 'Needed to get paid',
+    },
+    {
+      id: VERIFICATION_STEPS.BANK,
+      name: 'Bank account',
+      description: 'Where your pay goes',
     },
   ];
 

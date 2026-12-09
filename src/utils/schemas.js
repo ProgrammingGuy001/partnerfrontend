@@ -7,12 +7,14 @@ const phoneSchema = z
   .transform((value) => value.length === 12 && value.startsWith('91') ? value.slice(2) : value)
   .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Type all 10 digits of your mobile number'));
 
-const nameSchema = z
+// Any script's letters: a partner using the app in Hindi may type their name in Devanagari.
+const nameSchema = (emptyMessage) => z
   .string()
-  .min(1, 'Type your name')
+  .trim()
+  .min(1, emptyMessage)
   .min(2, 'Type at least 2 letters')
   .max(50, 'Use 50 letters or fewer')
-  .regex(/^[a-zA-Z\s'-]+$/, 'Use letters only');
+  .regex(/^[\p{L}\p{M}\s'.-]+$/u, 'Use letters only');
 
 const pincodeSchema = z
   .string()
@@ -25,8 +27,8 @@ export const loginSchema = z.object({
 
 export const registerSchema = z.object({
   phoneNumber: phoneSchema,
-  firstName: nameSchema,
-  lastName: nameSchema,
+  firstName: nameSchema('Type your first name'),
+  lastName: nameSchema('Type your surname'),
   city: z.string().min(1, 'Type your city').max(100, 'Use a shorter city name'),
   pincode: pincodeSchema,
   isInternal: z.boolean().optional().default(false),

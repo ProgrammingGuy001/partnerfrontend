@@ -43,7 +43,8 @@ const useChecklistStore = create(
        * Fetch complete checklist with all items
        */
       fetchChecklist: async (jobId, checklistId) => {
-        set({ isLoading: true, error: null, warning: null });
+        // A reload while the page is showing keeps it on screen, so unsaved notes are not wiped.
+        set({ isLoading: !get().checklist, error: null, warning: null });
         
         try {
           const data = await checklistApi.getChecklist(jobId, checklistId);
@@ -141,10 +142,8 @@ const useChecklistStore = create(
           
           return response;
         } catch (error) {
-          set({
-            error: getApiErrorMessage(error),
-            isSaving: false,
-          });
+          // The item shows its own error; a page-level error here would replace the page.
+          set({ isSaving: false });
           throw error;
         }
       },
@@ -160,7 +159,7 @@ const useChecklistStore = create(
           });
           return response;
         } catch (error) {
-          set({ error: getApiErrorMessage(error), isSaving: false });
+          set({ isSaving: false });
           throw error;
         }
       },

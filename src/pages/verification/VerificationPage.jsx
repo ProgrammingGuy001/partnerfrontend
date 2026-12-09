@@ -59,12 +59,13 @@ const VerificationPage = () => {
         is_id_verified: status.is_id_verified,
       });
 
-      if (status.is_pan_verified !== true) {
-        setCurrentStep(VERIFICATION_STEPS.PAN);
-      } else if (status.is_bank_details_verified !== true) {
-        setCurrentStep(VERIFICATION_STEPS.BANK);
-      } else {
+      // ID first (needed to work), then PAN and bank (needed to get paid).
+      if (status.is_id_verified !== true) {
         setCurrentStep(VERIFICATION_STEPS.DOCUMENT);
+      } else if (status.is_pan_verified !== true) {
+        setCurrentStep(VERIFICATION_STEPS.PAN);
+      } else {
+        setCurrentStep(VERIFICATION_STEPS.BANK);
       }
     } catch (fetchError) {
       const message = getApiErrorMessage(fetchError);
@@ -98,10 +99,8 @@ const VerificationPage = () => {
     nextStep();
   };
 
-  const handleBankSuccess = (status) => {
-    setVerificationStatus(status);
-    nextStep();
-  };
+  const handleBankSuccess = (status) => setVerificationStatus(status);
+  const hasDetails = isPanVerified || isBankVerified || isDocumentUploaded || isIdVerified;
 
   if (loading) {
     return (
@@ -115,7 +114,7 @@ const VerificationPage = () => {
     return (
       <div className="mx-auto max-w-lg rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
         <p className="mb-4 text-sm text-destructive">{error}</p>
-        <Button onClick={fetchVerificationStatus} loading={loading} loadingLabel="Retrying…" className="h-11 sm:h-9">Retry</Button>
+        <Button onClick={fetchVerificationStatus} loading={loading} loadingLabel="Trying again…" className="h-11 sm:h-9">Try again</Button>
       </div>
     );
   }
@@ -127,7 +126,9 @@ const VerificationPage = () => {
           Set up your account
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Verify your PAN and bank account, then send an identity document for approval.
+          {isIdVerified
+            ? 'Your ID is approved. Add your PAN card and bank account so you can be paid for your work.'
+            : 'Send a photo of your ID. Your jobs and check-in open once your supervisor approves it.'}
         </p>
       </div>
 
@@ -157,7 +158,6 @@ const VerificationPage = () => {
 
         {currentStep === VERIFICATION_STEPS.DOCUMENT && (
           <DocumentUpload
-            canProceed={isPanVerified && isBankVerified}
             isDocumentUploaded={isDocumentUploaded}
             isIdVerified={isIdVerified}
             onUploaded={() => setDocumentUploaded(true)}
@@ -166,15 +166,17 @@ const VerificationPage = () => {
         )}
       </div>
 
-      <div className="mt-12 border-t pt-6">
-        <Button variant="outline" className="h-12 text-base text-destructive" onClick={() => setConfirmDelete(true)}>
-          Delete my PAN and bank details
-        </Button>
-      </div>
+      {hasDetails && (
+        <div className="mt-12 border-t pt-6">
+          <Button variant="outline" className="h-12 text-base text-destructive" onClick={() => setConfirmDelete(true)}>
+            Delete my details
+          </Button>
+        </div>
+      )}
 
       <Modal isOpen={confirmDelete} onClose={() => !deleting && setConfirmDelete(false)} title="Delete your details?" size="sm">
         <p className="mb-6 text-base text-foreground">
-          This deletes your PAN and bank details. You will need to verify again.
+          This deletes your ID photo, PAN and bank details. Your ID will need approval again before you can check in.
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" className="h-12 text-base" onClick={() => setConfirmDelete(false)} disabled={deleting}>Cancel</Button>

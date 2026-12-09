@@ -21,9 +21,12 @@ export const DOCUMENT_LABELS = {
   validation_report: 'Site Validation Report',
 };
 
-// Rate cards carry display names ("Site Readiness"); jobs carry keys.
-export const normalizeJobType = (jobType) =>
-  (jobType || '').trim().toLowerCase().replace(/-/g, ' ').split(/\s+/).filter(Boolean).join('_');
+// Rate cards carry display names ("Site Readiness"); jobs carry keys. The "Site Measurement"
+// rate card is keyed "measurement", as in normalize_job_type on the backend.
+export const normalizeJobType = (jobType) => {
+  const normalized = (jobType || '').trim().toLowerCase().replace(/-/g, ' ').split(/\s+/).filter(Boolean).join('_');
+  return normalized === 'site_measurement' ? 'measurement' : normalized;
+};
 
 export const siteReportSlot = (jobType) => SITE_REPORT_SLOTS[normalizeJobType(jobType)] || null;
 

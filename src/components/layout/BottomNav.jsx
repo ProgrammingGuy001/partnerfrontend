@@ -16,8 +16,8 @@ const pillClass = 'flex h-8 w-14 items-center justify-center rounded-full';
 
 const BottomNav = () => {
   const user = useAuthStore((state) => state.user);
-  // Before setup is done, only check in/out and account setup open.
-  const tabs = isAccountReady(user) ? TABS : TABS.filter((tab) => tab.path !== '/dashboard');
+  // Until the identity is approved, only account setup opens.
+  const tabs = isAccountReady(user) ? TABS : TABS.filter((tab) => tab.path === '/verification');
 
   return (
     <nav

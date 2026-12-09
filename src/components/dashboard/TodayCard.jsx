@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Clock3, MapPin, Phone } from 'lucide-react';
+import { Clock3, MapPin } from 'lucide-react';
+import CallSupervisorButton from './CallSupervisorButton';
 import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import { useJobDetail, useRoster } from '@hooks/useQueryHooks';
@@ -42,7 +43,7 @@ const STATE_COPY = {
     headline: 'You are on site',
     body: 'Do the checklist. When you leave, send your report and check out.',
     action: jobLink,
-    secondary: (entry) => ({ label: 'Check out', to: checkInLink(entry) }),
+    secondary: (entry) => ({ label: 'Send report and check out', to: checkInLink(entry) }),
   },
   report_due: {
     headline: 'Send your report',
@@ -147,15 +148,12 @@ const TodayCard = () => {
         {noChecklist && (
           <div className="space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-3">
             <p className="text-base text-foreground">Your supervisor has not added a checklist yet.</p>
-            {supervisorPhone ? (
-              <Button asChild variant="outline" className="h-12 w-full sm:w-auto">
-                <a href={`tel:${supervisorPhone}`}><Phone className="size-5" aria-hidden="true" />Call your supervisor</a>
-              </Button>
-            ) : (
-              <p className="text-base font-semibold text-foreground">Call your supervisor.</p>
-            )}
+            <CallSupervisorButton phone={supervisorPhone} />
+            {!supervisorPhone && <p className="text-base font-semibold text-foreground">Call your supervisor.</p>}
           </div>
         )}
+
+        {['missed', 'auto_closed'].includes(entry.status) && <CallSupervisorButton phone={supervisorPhone} />}
 
         {/* Full-width, thumb-sized actions on phones; inline on wider screens. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">

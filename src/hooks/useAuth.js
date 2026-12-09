@@ -1,4 +1,5 @@
 import { useAuthStore } from '@store/authStore';
+import { isAccountReady } from '@utils/account';
 import { authApi } from '@api/authApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -20,8 +21,17 @@ export const useAuth = () => {
     try {
       const response = await authApi.register(userData);
       setPhoneNumber(userData.phoneNumber);
-      toast.success('Registration successful! Please login.');
-      navigate('/login');
+      // The sign-up screen promises a code next, so ask for it now instead of sending
+      // the new partner to the login screen to tap "Send code" again.
+      try {
+        await authApi.login(userData.phoneNumber);
+      } catch {
+        toast.success('Account created. Tap "Send code" to sign in.');
+        navigate('/login');
+        return { success: true, data: response };
+      }
+      toast.success('Account created. We sent you a code by SMS.');
+      navigate('/verify-otp');
       return { success: true, data: response };
     } catch (error) {
       const message = getApiErrorMessage(error);
@@ -34,7 +44,8 @@ export const useAuth = () => {
     try {
       const response = await authApi.login(phoneNumber);
       setPhoneNumber(phoneNumber);
-      toast.success('OTP sent successfully!');
+      // The server answers the same for unknown numbers, so do not promise an SMS.
+      toast.success('If this number has an account, you will get a code by SMS.');
       navigate('/verify-otp');
       return { success: true, data: response };
     } catch (error) {
@@ -52,21 +63,7 @@ export const useAuth = () => {
 
       toast.success('Login successful!');
 
-      if (verifiedUser) {
-        const isFullyVerified =
-          verifiedUser.is_verified === true &&
-          verifiedUser.is_pan_verified === true &&
-          verifiedUser.is_bank_details_verified === true &&
-          verifiedUser.is_id_verified === true;
-
-        if (isFullyVerified) {
-          navigate('/dashboard', { replace: true });
-        } else {
-          navigate('/verification', { replace: true });
-        }
-      } else {
-        navigate('/verification', { replace: true });
-      }
+      navigate(isAccountReady(verifiedUser) ? '/dashboard' : '/verification', { replace: true });
 
       return { success: true, data: response };
     } catch (error) {

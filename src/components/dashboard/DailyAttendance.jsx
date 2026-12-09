@@ -22,6 +22,8 @@ import { checkOutReportLabel, filesDailyInstallationReport } from '@utils/jobDoc
 import { rosterStatusLabel, ROSTER_STATUS_TONE } from '@utils/status';
 import { Camera, CircleCheck, MapPin } from 'lucide-react';
 import DailyReportForm from './DailyReportForm';
+import CallSupervisorButton from './CallSupervisorButton';
+import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '../../utils/photoDraft';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
 
 const readPosition = (options) => new Promise((resolve, reject) =>
@@ -72,8 +74,8 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [locating, setLocating] = useState(false);
-  // Text typed so far survives a reload. Photos and files cannot, so the flow
-  // restarts at the photo step and the typed report is waiting at the report step.
+  // Typed text (sessionStorage) and the site photo (IndexedDB) survive a reload.
+  // The flow restarts at the photo step with both waiting.
   const draftKey = `attendance-draft:${initialRosterEntryId || initialJobId || 'general'}`;
   const [draft] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch { return {}; }
@@ -103,8 +105,13 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const { data: jobs = [] } = useJobs();
   const { data: roster = { entries: [] }, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useRoster(todayISO());
   const records = attendance.records || [];
-  const missingReports = attendance.missing_reports || [];
+  const overdueReports = (attendance.missing_reports || []).filter((item) => item.status === 'overdue');
   const rosterVisits = collapseRosterVisits(roster.entries || []);
+  const jobName = (id) => {
+    if (!id) return 'Day without a job';
+    const job = jobs.find((j) => j.id === id);
+    return job?.customer_name || job?.name || `Job #${id}`;
+  };
   const { mutateAsync: record, isPending } = useRecordAttendance();
 
   const hasLink = Boolean(initialRosterEntryId || initialJobId);
@@ -119,7 +126,8 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const attendanceType = selectedEntry ? visitAttendanceType(selectedEntry) : generalType;
   const reportLabel = checkOutReportLabel(selectedEntry?.job?.type);
   const inlineReport = Boolean(selectedEntry) && filesDailyInstallationReport(selectedEntry.job?.type);
-  const steps = attendanceType === 'check_out' ? ['photo', 'report', 'location'] : ['photo', 'location'];
+  // A check-out without a job has no report to file; the server does not ask for one.
+  const steps = attendanceType === 'check_out' && selectedEntry ? ['photo', 'report', 'location'] : ['photo', 'location'];
   const step = steps[stepIndex];
   const jobId = selectedEntry ? String(selectedEntry.job_id) : '';
   // The server needs a location label; the job already knows it, so nobody types it.
@@ -148,6 +156,18 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview); }, [photoPreview]);
 
   useEffect(() => {
+    let live = true;
+    loadPhotoDraft(draftKey).then((file) => {
+      if (!live || !file) return;
+      setPhotoFile((current) => current || file);
+      setPhotoPreview((current) => current || URL.createObjectURL(file));
+    });
+    return () => { live = false; };
+  }, [draftKey]);
+
+  useEffect(() => { if (done) clearPhotoDraft(draftKey); }, [done, draftKey]);
+
+  useEffect(() => {
     if (new Date().getDay() !== 0) return;
     dashboardApi.getSundayRequests()
       .then((existing) => {
@@ -174,6 +194,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   };
 
   const resetFlow = () => {
+    clearPhotoDraft(draftKey);
     setPhotoFile(null);
     setPhotoPreview(null);
     setReportFile(null);
@@ -204,6 +225,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     setFieldErrors({});
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
+    savePhotoDraft(draftKey, file);
   };
 
   const handleReportFile = async (event) => {
@@ -238,7 +260,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       setDone({
         kind: attendanceType,
         time: new Date(),
-        warning: result?.warning,
+        warnings: result?.warnings || (result?.warning ? [result.warning] : []),
         jobId,
         jobNote: started ? (selectedEntry?.job?.status === 'paused' ? 'Job resumed.' : 'Job started.') : '',
       });
@@ -364,7 +386,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         <p className="text-base text-muted-foreground">
           {done.kind === 'pending' ? (done.message || 'Your photo and location were saved. Your supervisor will approve it.') : done.kind === 'check_out' ? 'Your report was sent.' : 'Your photo and location were saved.'}
         </p>
-        {done.warning && <Message tone="warning">{done.warning}</Message>}
+        {done.warnings?.map((warning) => <Message key={warning} tone="warning">{warning}</Message>)}
         {done.jobNote && <p className="text-base font-semibold text-foreground">{done.jobNote}</p>}
         {done.kind === 'check_in' && done.jobId && <Button asChild className={big}><Link to={`/dashboard/jobs/${done.jobId}`}>Open job</Link></Button>}
         <Button asChild variant={done.kind === 'check_in' && done.jobId ? 'outline' : 'primary'} className={big}><Link to="/dashboard">Back to home</Link></Button>
@@ -408,6 +430,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
             : 'Check in is closed for this job. Ask your supervisor.'}
         </p>
         {selectedEntry && <Button asChild variant="outline" className={big}><Link to={`/dashboard/jobs/${jobId}`}>Open this job</Link></Button>}
+        <CallSupervisorButton phone={selectedEntry?.job?.supervisor_phone} className={big} />
         <Button variant="secondary" onClick={() => refetchRoster()} className={big}>Try again</Button>
         <Button asChild variant="ghost" className={big}><Link to="/dashboard">Back to home</Link></Button>
       </div>
@@ -423,7 +446,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       <div className="space-y-5">
         <div>
           <p className="text-sm font-semibold text-muted-foreground">
-            Step {stepIndex + 1} of {steps.length}{selectedEntry ? ` · ${selectedEntry.job.name}` : ''}
+            {`Step ${stepIndex + 1} of ${steps.length}`}{selectedEntry ? ` · ${selectedEntry.job.name}` : ''}
           </p>
           <div className="mt-2 h-2 rounded-full bg-muted" aria-hidden="true">
             <div className="h-2 rounded-full bg-primary" style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }} />
@@ -465,9 +488,10 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
         {step === 'location' && (
           <div className="space-y-3">
-            <p className="text-base text-muted-foreground">Your phone will ask to share your location. Tap Allow. Your photo{attendanceType === 'check_out' ? ' and report are' : ' is'} ready.</p>
+            {/* Whole sentences in separate text nodes, so Hindi mode can translate each one. */}
+            <p className="text-base text-muted-foreground">{'Your phone will ask to share your location. Tap Allow.'} {attendanceType === 'check_out' ? 'Your photo and report are ready.' : 'Your photo is ready.'}</p>
             {locationError && <Message>{locationError}</Message>}
-            {formError && <Message tone={unconfirmed ? 'warning' : 'destructive'}>{unconfirmed ? formError : `${formError} Your photo${attendanceType === 'check_out' ? ' and report are' : ' is'} still here. Tap Try again.`}</Message>}
+            {formError && <Message tone={unconfirmed ? 'warning' : 'destructive'}>{formError}{!unconfirmed && ' '}{!unconfirmed && (attendanceType === 'check_out' ? 'Your photo and report are still here. Tap Try again.' : 'Your photo is still here. Tap Try again.')}</Message>}
           </div>
         )}
 
@@ -475,7 +499,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
         {last ? (
           <Button loading={locating || isPending || verifying} loadingLabel={locating ? 'Finding your location…' : verifying ? 'Checking if it was sent…' : 'Sending…'} onClick={handleSubmit} className={big}>
-            <MapPin /> {locationError || formError ? 'Try again' : `Allow location and ${verb}`}
+            <MapPin /> {locationError || formError ? 'Try again' : attendanceType === 'check_in' ? 'Allow location and check in' : 'Allow location and check out'}
           </Button>
         ) : (
           step === 'photo' && !photoFile
@@ -502,8 +526,9 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       {showHistory && (
         <Card title="Your recent check-ins" padding="p-5">
           <div className="space-y-3">
-            {missingReports.length > 0 && (
-              <Message>Report missing for: {missingReports.map((item) => `${item.job_id ? `job ${item.job_id}` : 'no-job day'} (${item.attendance_date})`).join(', ')}</Message>
+            {/* Only reports past their cut-off are a problem; today's open check-in is not. */}
+            {overdueReports.length > 0 && (
+              <Message>{`Report not sent: ${overdueReports.map((item) => `${jobName(item.job_id)} (${formatters.date(item.attendance_date)})`).join(', ')}`}</Message>
             )}
             {isLoading ? (
               <p role="status" className="text-base text-muted-foreground">Loading…</p>

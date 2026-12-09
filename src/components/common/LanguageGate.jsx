@@ -3,7 +3,7 @@ import Button from '@components/common/Button';
 import Card from '@components/common/Card';
 import { applyLanguage, chosenLang } from '@/lib/i18n';
 
-// Asked once per app session; a reload in the same tab keeps the choice.
+// Asked once per device; the choice is kept in localStorage.
 const LanguageGate = ({ children }) => {
   const [ready, setReady] = useState(() => chosenLang() !== null);
   const [busy, setBusy] = useState(false);

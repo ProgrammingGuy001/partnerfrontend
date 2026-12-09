@@ -1,16 +1,36 @@
-# React + Vite
+# Partner app (installers)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web app installers use on their phones: sign in with an SMS code, send an ID for
+approval, then see today's jobs, check in and out with a site photo, send daily reports
+and hand jobs over to the customer. PAN and bank details are added after approval, to
+get paid.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```sh
+npm install
+npm run dev        # http://localhost:5173
+```
 
-## React Compiler
+The API is the FastAPI app at the repository root. Without `VITE_API_BASE_URL`, dev
+builds call `http://localhost:8000/api/v1`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Variable | Purpose |
+|---|---|
+| `VITE_API_BASE_URL` | API base URL, including `/api/v1`. Required for production builds. |
+| `VITE_APP_NAME` | Name shown in the app. |
 
-## Expanding the ESLint configuration
+## Checks
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```sh
+npm run lint
+node src/utils/jobDocuments.check.mjs
+npm run build
+```
+
+## Conventions
+
+- UI rules (design tokens, approved primitives, the four screen states) are in the
+  repository's `CLAUDE.md`.
+- Hindi is a DOM-level dictionary in `public/hi.json`. Keep each sentence in its own text
+  node, and add the Hindi for every new English string.

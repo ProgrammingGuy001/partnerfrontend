@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { validators } from '@utils/validators';
 import { useToast } from './useToast';
+import { compressImageFile } from '@utils/image';
 
 /**
  * Custom hook for file upload handling
@@ -14,13 +15,16 @@ export const useFileUpload = () => {
   const toast = useToast();
 
   // Handle file selection
-  const handleFileSelect = (selectedFile) => {
+  const handleFileSelect = async (pickedFile) => {
     setError(null);
 
-    if (!selectedFile) {
+    if (!pickedFile) {
       clearFile();
       return;
     }
+
+    // Phone camera photos are often over the 5 MB limit; shrink them before checking.
+    const selectedFile = await compressImageFile(pickedFile);
 
     // Validate file
     const validation = validators.file(selectedFile);

@@ -3,7 +3,7 @@ import { VERIFICATION_STEPS } from '@utils/constants';
 
 export const useVerificationStore = create((set, get) => ({
   // State
-  currentStep: VERIFICATION_STEPS.PAN,
+  currentStep: VERIFICATION_STEPS.DOCUMENT,
   isVerified: false,
   isPanVerified: false,
   isBankVerified: false,
@@ -37,26 +37,18 @@ export const useVerificationStore = create((set, get) => ({
     verificationData: { ...state.verificationData, ...data },
   })),
 
+  // Order: identity document (needed to work), then PAN and bank (needed to get paid).
   nextStep: () => {
     const { currentStep } = get();
-    if (currentStep === VERIFICATION_STEPS.PAN) {
-      set({ currentStep: VERIFICATION_STEPS.BANK });
-    } else if (currentStep === VERIFICATION_STEPS.BANK) {
-      set({ currentStep: VERIFICATION_STEPS.DOCUMENT });
-    }
-  },
-
-  previousStep: () => {
-    const { currentStep } = get();
-    if (currentStep === VERIFICATION_STEPS.BANK) {
+    if (currentStep === VERIFICATION_STEPS.DOCUMENT) {
       set({ currentStep: VERIFICATION_STEPS.PAN });
-    } else if (currentStep === VERIFICATION_STEPS.DOCUMENT) {
+    } else if (currentStep === VERIFICATION_STEPS.PAN) {
       set({ currentStep: VERIFICATION_STEPS.BANK });
     }
   },
 
   resetVerification: () => set({
-    currentStep: VERIFICATION_STEPS.PAN,
+    currentStep: VERIFICATION_STEPS.DOCUMENT,
     isVerified: false,
     isPanVerified: false,
     isBankVerified: false,
@@ -71,6 +63,4 @@ export const useVerificationStore = create((set, get) => ({
 
   // Getters
   canProceedToBank: () => get().isPanVerified,
-  canProceedToDocument: () => get().isPanVerified && get().isBankVerified,
-  isFullyVerified: () => get().isVerified && get().isPanVerified && get().isBankVerified && get().isIdVerified,
 }));

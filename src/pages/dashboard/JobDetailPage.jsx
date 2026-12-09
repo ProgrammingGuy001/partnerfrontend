@@ -4,7 +4,8 @@ import Button from '@components/common/Button';
 import Loader from '@components/common/Loader';
 import Card from '@components/common/Card';
 import JobDetails, { JobContact } from '@components/dashboard/JobDetails';
-import { useFinishJob, useJobDetail, useRoster, useStartJob } from '@hooks/useQueryHooks';
+import CallSupervisorButton from '@components/dashboard/CallSupervisorButton';
+import { useFinishJob, useJobDetail, useRoster } from '@hooks/useQueryHooks';
 import { collapseRosterVisits, pickVisit } from '@utils/attendanceFlow';
 import { useToast } from '@hooks/useToast';
 import { JOB_STATUS_TONE } from '@utils/status';
@@ -21,6 +22,15 @@ import {
 import { getApiErrorMessage } from '../../api/apiErrors';
 import { JOB_STATUS_LABELS } from '@utils/constants';
 
+const DOCUMENT_HELP = {
+  handover: 'The form the customer signs to accept the work.',
+  ncr: 'The quality report. Your supervisor makes it, so ask them if it is missing.',
+  project_report: 'The final report of the work you did on this job.',
+  measurement_report: 'The measurements you took at the site.',
+  readiness_report: 'The report on whether the site is ready for work.',
+  validation_report: 'The report on checking the site against the plan.',
+};
+
 const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -31,12 +41,12 @@ const JobDetailPage = () => {
   const navigate = useNavigate();
   const toast = useToast();
   const { data: job, isLoading: jobLoading, error: jobError, refetch: refetchJob } = useJobDetail(id);
-  const { mutateAsync: startJob, isPending: starting } = useStartJob(id);
   const { mutateAsync: finishJob, isPending: finishing } = useFinishJob(id);
   const { data: roster, error: rosterError, refetch: refetchRoster, isFetching: rosterFetching } = useRoster(todayISO());
   const todayEntry = pickVisit(collapseRosterVisits(roster?.entries || []), '', id);
   const [uploadingDocument, setUploadingDocument] = React.useState(null);
   const [confirmFinish, setConfirmFinish] = React.useState(false);
+  const [finishError, setFinishError] = React.useState('');
 
   React.useEffect(() => {
     if (jobError) {
@@ -79,9 +89,7 @@ const JobDetailPage = () => {
   }
 
   const checklists = Array.isArray(job.checklists) ? job.checklists : [];
-  const canStart = job.status === 'created' || job.status === 'paused';
   const canFinish = job.status === 'in_progress';
-  const startReady = !job._partialError && checklists.length > 0;
   // The first checklist not yet finished is the main button; older APIs without counts fall back to the first one.
   const nextChecklistId = (checklists.find((c) => c.total_count == null || c.done_count < c.total_count) || checklists[0])?.id;
   const requiredCompletionDocuments = closureDocuments(job.type);
@@ -89,24 +97,14 @@ const JobDetailPage = () => {
     completionDocumentLink(job, slot),
   );
 
-  const handleStart = async () => {
-    try {
-      await startJob({});
-      toast.success(job.status === 'paused' ? 'Job resumed' : 'Job started');
-    } catch (error) {
-      toast.error(getApiErrorMessage(error));
-    }
-  };
-
   const handleFinish = async () => {
     try {
       await finishJob({});
       setConfirmFinish(false);
-      toast.success('Job handed over');
+      toast.success('Handed over to customer');
     } catch (error) {
-      // The backend names the missing closure document, so surface it verbatim.
-      setConfirmFinish(false);
-      toast.error(getApiErrorMessage(error));
+      // The backend says which document is missing; keep the dialog open and show it there.
+      setFinishError(getApiErrorMessage(error));
     }
   };
 
@@ -126,8 +124,6 @@ const JobDetailPage = () => {
     }
   };
 
-  const startLabel = job.status === 'paused' ? 'Resume job' : 'Start job';
-
   return (
     <div className="mx-auto max-w-2xl space-y-4 pb-8">
       <Button variant="ghost" onClick={() => navigate('/dashboard')} className="-ml-3 h-12 w-fit text-base">
@@ -143,6 +139,7 @@ const JobDetailPage = () => {
       </header>
 
       <JobContact job={job} />
+      <CallSupervisorButton phone={job.supervisor_phone} />
 
       {job._partialError ? (
         <Card className="border-warning/30 bg-warning/10" padding="p-4">
@@ -150,21 +147,6 @@ const JobDetailPage = () => {
           <Button variant="outline" className="h-12 text-base" onClick={() => refetchJob()}>Try again</Button>
         </Card>
       ) : null}
-
-      {canStart && (
-        <Card title="Next: start the job" padding="p-4">
-          <div className="space-y-3">
-            {!startReady && (
-              <p className="text-base text-warning">
-                {job._partialError ? 'Checklists did not load. Try again before starting.' : 'No checklist is added yet. Ask your supervisor to add one, then you can start.'}
-              </p>
-            )}
-            <Button className="h-14 w-full text-lg" onClick={handleStart} disabled={starting || !startReady}>
-              {starting ? 'Starting…' : startLabel}
-            </Button>
-          </div>
-        </Card>
-      )}
 
       {canFinish && (
         <Card title="Next: do the checklist" padding="p-4">
@@ -201,9 +183,9 @@ const JobDetailPage = () => {
           <Link to={`/attendance?entry=${todayEntry.id}`}>Send report and check out</Link>
         </Button>
       )}
-      {todayEntry?.status === 'check_in_open' && (
+      {['check_in_open', 'blocked'].includes(todayEntry?.status) && (
         <Button asChild size="lg" className="h-14 w-full text-lg">
-          <Link to={`/attendance?entry=${todayEntry.id}`}>Check in</Link>
+          <Link to={`/attendance?entry=${todayEntry.id}`}>{job.status === 'in_progress' ? 'Check in' : job.status === 'paused' ? 'Check in to resume work' : 'Check in and start work'}</Link>
         </Button>
       )}
       {rosterError && !roster && (
@@ -229,6 +211,7 @@ const JobDetailPage = () => {
                 return (
                   <li key={slot} className="space-y-2 rounded-lg border border-border p-3">
                     <p className="text-base font-semibold text-foreground">{DOCUMENT_LABELS[slot]}</p>
+                    <p className="text-base text-muted-foreground">{DOCUMENT_HELP[slot]}</p>
                     <p className={`text-base ${link ? 'text-success' : 'text-warning'}`}>{link ? 'Added' : 'Not added yet'}</p>
                     <div className="flex flex-wrap items-center gap-3">
                       <Button asChild variant="outline" className="h-12 text-base" disabled={uploading}>
@@ -253,7 +236,7 @@ const JobDetailPage = () => {
             {!allCompletionDocumentsAttached && <p className="text-base text-muted-foreground">Add the documents above first.</p>}
             <Button
               className="h-14 w-full text-lg"
-              onClick={() => setConfirmFinish(true)}
+              onClick={() => { setFinishError(''); setConfirmFinish(true); }}
               disabled={finishing || !allCompletionDocumentsAttached}
             >
               Hand over to customer
@@ -269,7 +252,7 @@ const JobDetailPage = () => {
         </div>
       </details>
 
-      <Dialog open={confirmFinish} onOpenChange={setConfirmFinish}>
+      <Dialog open={confirmFinish} onOpenChange={(open) => { setConfirmFinish(open); if (!open) setFinishError(''); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Hand over this job?</DialogTitle>
@@ -277,12 +260,13 @@ const JobDetailPage = () => {
               The job will be closed and you cannot work on it again. Make sure all the work is done.
             </DialogDescription>
           </DialogHeader>
+          {finishError && <p role="alert" className="text-base text-destructive">{finishError}</p>}
           <DialogFooter className="gap-2">
-            <Button variant="outline" className="h-12 text-base" onClick={() => setConfirmFinish(false)} disabled={finishing}>
+            <Button variant="outline" className="h-12 text-base" onClick={() => { setConfirmFinish(false); setFinishError(''); }} disabled={finishing}>
               No, go back
             </Button>
             <Button className="h-12 text-base" onClick={handleFinish} loading={finishing} loadingLabel="Handing over…">
-              Yes, hand over
+              {finishError ? 'Try again' : 'Yes, hand over'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,9 +1,11 @@
 import { Toaster } from 'react-hot-toast';
 import AppRoutes from './routes/AppRoutes';
+import AppStatus from './components/common/AppStatus';
 
 function App() {
   return (
     <>
+      <AppStatus />
       <AppRoutes />
       <Toaster
         position="top-right"

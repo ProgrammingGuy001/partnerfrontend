@@ -1,6 +1,7 @@
 // Check-in and check-out as a guided flow, one question per screen:
-//   check in : photo -> location (then it sends)
-//   check out: photo -> report -> location (then it sends)
+//   check in : live selfie (camera only) -> location + notes (then it sends)
+//   check out: site photo -> report (optional) -> location + notes (then it sends)
+// Closing the job is the supervisor's; the report here is the daily one, never required.
 // Everything entered stays in state until the server accepts it, so a failed
 // send never costs the user their photo or report.
 import { Link } from 'react-router-dom';
@@ -23,6 +24,7 @@ import { rosterStatusLabel, ROSTER_STATUS_TONE } from '@utils/status';
 import { Camera, CircleCheck, MapPin } from 'lucide-react';
 import DailyReportForm from './DailyReportForm';
 import CallSupervisorButton from './CallSupervisorButton';
+import SelfieCamera from './SelfieCamera';
 import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '../../utils/photoDraft';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
 
@@ -63,6 +65,8 @@ const UNCONFIRMED = "We could not confirm it was sent. Check 'Your recent check-
 const MAX_ATTENDANCE_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_REPORT_FILE_BYTES = 10 * 1024 * 1024;
 const big = 'h-12 w-full text-base';
+const MAX_NOTES = 500;
+const textareaClass = 'w-full min-h-12 rounded-md border border-input bg-background px-3 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 const Message = ({ tone = 'destructive', children }) => (
   <p role="alert" className={`rounded-lg border p-3 text-base ${tone === 'destructive' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'}`}>{children}</p>
@@ -84,6 +88,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const [selectedVisitId, setSelectedVisitId] = useState(draft.selectedVisitId ?? null);
   const [stepIndex, setStepIndex] = useState(0);
   const [reportData, setReportData] = useState(() => (draft.reportData ? { ...emptyReport(), ...draft.reportData } : emptyReport()));
+  const [notes, setNotes] = useState(draft.notes || '');
   const [verifying, setVerifying] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
   const progressPhotos = useProgressPhotos();
@@ -126,7 +131,11 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const attendanceType = selectedEntry ? visitAttendanceType(selectedEntry) : generalType;
   const reportLabel = checkOutReportLabel(selectedEntry?.job?.type);
   const inlineReport = Boolean(selectedEntry) && filesDailyInstallationReport(selectedEntry.job?.type);
-  // A check-out without a job has no report to file; the server does not ask for one.
+  // Check-in is a selfie; check-out photographs the site.
+  const selfie = attendanceType === 'check_in';
+  // The report is optional, and a check-out without a job has none to file.
+  const sendingReport = attendanceType === 'check_out' && Boolean(selectedEntry)
+    && (inlineReport ? hasAccomplishment(reportData) : Boolean(reportFile));
   const steps = attendanceType === 'check_out' && selectedEntry ? ['photo', 'report', 'location'] : ['photo', 'location'];
   const step = steps[stepIndex];
   const jobId = selectedEntry ? String(selectedEntry.job_id) : '';
@@ -134,17 +143,17 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const manualLocation = selectedEntry?.job?.service_location || selectedEntry?.job?.customer_city || selectedEntry?.job?.name || 'On site';
   const verb = attendanceType === 'check_in' ? 'check in' : 'check out';
 
-  const hasDraft = JSON.stringify(reportData) !== JSON.stringify(emptyReport());
+  const hasDraft = JSON.stringify(reportData) !== JSON.stringify(emptyReport()) || Boolean(notes.trim());
   const unsaved = !done && (hasDraft || Boolean(photoFile || reportFile));
 
   useEffect(() => {
     if (done) return;
     if (hasDraft || selectedVisitId !== null) {
-      sessionStorage.setItem(draftKey, JSON.stringify({ reportData, selectedVisitId, generalType }));
+      sessionStorage.setItem(draftKey, JSON.stringify({ reportData, notes, selectedVisitId, generalType }));
     } else {
       sessionStorage.removeItem(draftKey);
     }
-  }, [done, hasDraft, reportData, selectedVisitId, generalType, draftKey]);
+  }, [done, hasDraft, reportData, notes, selectedVisitId, generalType, draftKey]);
 
   useEffect(() => {
     if (!unsaved) return undefined;
@@ -199,6 +208,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     setPhotoPreview(null);
     setReportFile(null);
     setReportData(emptyReport());
+    setNotes('');
     progressPhotos.reset();
     setStepIndex(0);
     setFormError('');
@@ -213,11 +223,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     setSelectedVisitId(id);
   };
 
-  const handlePhoto = async (event) => {
-    const picked = event.target.files?.[0];
-    event.target.value = '';
-    if (!picked) return;
-    const file = await compressImageFile(picked);
+  const keepPhoto = (file) => {
     if (file.size > MAX_ATTENDANCE_PHOTO_BYTES) {
       setFieldErrors({ photo: 'That photo is too big. Take the photo again.' });
       return;
@@ -226,6 +232,19 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
     savePhotoDraft(draftKey, file);
+  };
+
+  const handlePhoto = async (event) => {
+    const picked = event.target.files?.[0];
+    event.target.value = '';
+    if (picked) keepPhoto(await compressImageFile(picked));
+  };
+
+  // A retaken selfie reopens the camera.
+  const retakeSelfie = () => {
+    clearPhotoDraft(draftKey);
+    setPhotoFile(null);
+    setPhotoPreview(null);
   };
 
   const handleReportFile = async (event) => {
@@ -243,9 +262,11 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   };
 
   const next = () => {
-    if (step === 'photo' && !photoFile) return setFieldErrors({ photo: 'Take a photo of the site to continue.' });
-    if (step === 'report' && inlineReport && !hasAccomplishment(reportData)) return setFieldErrors({ report_data: 'Write what you finished today to continue.' });
-    if (step === 'report' && !inlineReport && !reportFile) return setFieldErrors({ report_file: `Choose your ${reportLabel} to continue.` });
+    if (step === 'photo' && !photoFile) return setFieldErrors({ photo: selfie ? 'Take a selfie to continue.' : 'Take a photo of the site to continue.' });
+    // Photos only go out inside a filled report; say so rather than dropping them.
+    if (step === 'report' && inlineReport && progressPhotos.files.length && !hasAccomplishment(reportData)) {
+      return setFieldErrors({ report_data: 'Write what you finished today, or remove the photos.' });
+    }
     setFieldErrors({});
     setStepIndex((index) => index + 1);
   };
@@ -262,6 +283,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         time: new Date(),
         warnings: result?.warnings || (result?.warning ? [result.warning] : []),
         jobId,
+        withReport: sendingReport,
         jobNote: started ? (selectedEntry?.job?.status === 'paused' ? 'Job resumed.' : 'Job started.') : '',
       });
     }
@@ -310,10 +332,11 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         manualLocation,
         photoFile,
         attendanceType,
-        reportFile: attendanceType === 'check_out' && !inlineReport ? reportFile : null,
-        reportData: attendanceType === 'check_out' && inlineReport ? normalizeReport(reportData) : undefined,
-        progressPhotos: attendanceType === 'check_out' && inlineReport ? progressPhotos.files : [],
+        reportFile: sendingReport && !inlineReport ? reportFile : null,
+        reportData: sendingReport && inlineReport ? normalizeReport(reportData) : undefined,
+        progressPhotos: sendingReport && inlineReport ? progressPhotos.files : [],
         sundayReason: sundayReason.trim() || undefined,
+        notes: notes.trim() || undefined,
       });
       // Sunday: filed for approval instead of recorded (HTTP 202 counts as success to axios).
       if (result?.status === 'pending_approval') {
@@ -384,7 +407,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           {done.kind === 'pending' ? 'Request sent' : done.kind === 'check_in' ? `You are checked in at ${formatters.time(done.time)}` : `You are checked out at ${formatters.time(done.time)}`}
         </h2>
         <p className="text-base text-muted-foreground">
-          {done.kind === 'pending' ? (done.message || 'Your photo and location were saved. Your supervisor will approve it.') : done.kind === 'check_out' ? 'Your report was sent.' : 'Your photo and location were saved.'}
+          {done.kind === 'pending' ? (done.message || 'Your photo and location were saved. Your supervisor will approve it.') : done.withReport ? 'Your report was sent.' : 'Your photo and location were saved.'}
         </p>
         {done.warnings?.map((warning) => <Message key={warning} tone="warning">{warning}</Message>)}
         {done.jobNote && <p className="text-base font-semibold text-foreground">{done.jobNote}</p>}
@@ -437,8 +460,8 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     );
   } else {
     const title = {
-      photo: attendanceType === 'check_in' ? 'Take a photo of the site' : 'Take a photo of the site before you leave',
-      report: inlineReport ? 'Tell us about today’s work' : `Add your ${reportLabel}`,
+      photo: selfie ? 'Take a selfie' : 'Take a photo of the site before you leave',
+      report: inlineReport ? 'Tell us about today’s work (optional)' : `Add your ${reportLabel} (optional)`,
       location: 'Allow location so we know you are on site',
     }[step];
     const last = step === 'location';
@@ -454,7 +477,22 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           <h2 className="mt-3 text-2xl font-bold">{title}</h2>
         </div>
 
-        {step === 'photo' && (
+        {step === 'photo' && selfie && (
+          <div className="space-y-3">
+            {photoPreview ? (
+              <>
+                <img src={photoPreview} alt="Your selfie" className="h-72 w-full rounded-lg border border-border object-cover" />
+                <Button variant="outline" onClick={retakeSelfie} className={big}><Camera /> Retake selfie</Button>
+              </>
+            ) : (
+              <SelfieCamera onCapture={keepPhoto} />
+            )}
+            {fieldErrors.photo && <Message>{fieldErrors.photo}</Message>}
+            {hasDraft && !photoFile && <Message tone="warning">We kept what you wrote. Take the selfie again to continue.</Message>}
+          </div>
+        )}
+
+        {step === 'photo' && !selfie && (
           <div className="space-y-3">
             <input ref={photoInputRef} type="file" accept="image/*" capture="environment" onChange={handlePhoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
             {photoPreview ? (
@@ -472,6 +510,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           </div>
         )}
 
+        {step === 'report' && <p className="text-base text-muted-foreground">You can skip this and check out.</p>}
         {step === 'report' && (inlineReport ? (
           <div className="space-y-5">
             <DailyReportForm reportData={reportData} setReportData={setReportData} progressPhotos={progressPhotos.photos} onAddPhotos={progressPhotos.add} onRemovePhoto={progressPhotos.remove} />
@@ -489,9 +528,11 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         {step === 'location' && (
           <div className="space-y-3">
             {/* Whole sentences in separate text nodes, so Hindi mode can translate each one. */}
-            <p className="text-base text-muted-foreground">{'Your phone will ask to share your location. Tap Allow.'} {attendanceType === 'check_out' ? 'Your photo and report are ready.' : 'Your photo is ready.'}</p>
+            <label htmlFor="attendance-notes" className="block text-base font-semibold text-foreground">Notes (optional)</label>
+            <textarea id="attendance-notes" rows={3} value={notes} maxLength={MAX_NOTES} onChange={(event) => setNotes(event.target.value)} placeholder="Anything your supervisor should know" className={textareaClass} />
+            <p className="text-base text-muted-foreground">{'Your phone will ask to share your location. Tap Allow.'} {sendingReport ? 'Your photo and report are ready.' : 'Your photo is ready.'}</p>
             {locationError && <Message>{locationError}</Message>}
-            {formError && <Message tone={unconfirmed ? 'warning' : 'destructive'}>{formError}{!unconfirmed && ' '}{!unconfirmed && (attendanceType === 'check_out' ? 'Your photo and report are still here. Tap Try again.' : 'Your photo is still here. Tap Try again.')}</Message>}
+            {formError && <Message tone={unconfirmed ? 'warning' : 'destructive'}>{formError}{!unconfirmed && ' '}{!unconfirmed && (sendingReport ? 'Your photo and report are still here. Tap Try again.' : 'Your photo is still here. Tap Try again.')}</Message>}
           </div>
         )}
 
@@ -503,8 +544,8 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
           </Button>
         ) : (
           step === 'photo' && !photoFile
-            ? <Button onClick={() => photoInputRef.current?.click()} className={big}><Camera /> Take photo</Button>
-            : <Button onClick={next} className={big}>Next</Button>
+            ? (!selfie && <Button onClick={() => photoInputRef.current?.click()} className={big}><Camera /> Take photo</Button>)
+            : <Button onClick={next} className={big}>{step === 'report' && !sendingReport ? 'Skip' : 'Next'}</Button>
         )}
         {stepIndex > 0 && !locating && !isPending && !verifying && (
           <Button variant="ghost" onClick={() => { setFieldErrors({}); setStepIndex(stepIndex - 1); }} className={big}>Back</Button>

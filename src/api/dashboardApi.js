@@ -43,11 +43,7 @@ export const dashboardApi = {
 
   startJob: (jobId, notes) => generated.startJob(jobId, { notes }),
 
-  finishJob: (jobId, notes, documents = {}) => generated.finishJob(jobId, { notes, ...documents }),
-
-  uploadCompletionDocument: generated.uploadCompletionDocument,
-
-  recordAttendance: async ({ jobId, rosterEntryId, latitude, longitude, manualLocation, photoFile, attendanceType, reportFile, reportData, progressPhotos = [], sundayReason }) => {
+  recordAttendance: async ({ jobId, rosterEntryId, latitude, longitude, manualLocation, photoFile, attendanceType, reportFile, reportData, progressPhotos = [], sundayReason, notes }) => {
     return generated.recordAttendance({
       job_id: jobId || null,
       roster_entry_id: rosterEntryId || null,
@@ -60,6 +56,7 @@ export const dashboardApi = {
       report_data: reportData ? JSON.stringify(reportData) : null,
       progress_photos: progressPhotos,
       sunday_reason: sundayReason || null,
+      notes: notes?.trim() || null,
     });
   },
 

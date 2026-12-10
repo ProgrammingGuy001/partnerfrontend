@@ -41,19 +41,6 @@ export const useStartJob = (jobId) => {
     });
 };
 
-// Finishing invalidates the same three views starting does.
-export const useFinishJob = (jobId) => {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: ({ notes, ...documents } = {}) => dashboardApi.finishJob(jobId, notes, documents),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['partner-job', jobId] });
-            queryClient.invalidateQueries({ queryKey: ['partner-job-history', jobId] });
-            queryClient.invalidateQueries({ queryKey: ['partner-jobs'] });
-        },
-    });
-};
-
 export const useAttendance = () => {
     return useQuery({
         queryKey: ['partner-attendance'],

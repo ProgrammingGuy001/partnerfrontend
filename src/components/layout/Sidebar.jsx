@@ -1,18 +1,21 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { House, CircleCheck, X, Camera } from 'lucide-react';
+import { House, CircleCheck, X, Camera, PackagePlus, CalendarDays, Package } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { useUIStore } from '@store/uiStore';
 import { isAccountReady } from '@utils/account';
 import Button from '@components/common/Button';
 
-// The partner app does three things: jobs, check in/out, and account setup.
+// Jobs, check in/out, materials, schedule and account setup.
 const groups = [
   {
     title: null,
     items: [
       { name: 'My jobs', path: '/dashboard', icon: House },
       { name: 'Check in/out', path: '/attendance', icon: Camera },
+      { name: 'Materials', path: '/requisite', icon: PackagePlus },
+      { name: 'Materials received', path: '/grn', icon: Package },
+      { name: 'My schedule', path: '/roster', icon: CalendarDays },
       { name: 'Account setup', path: '/verification', icon: CircleCheck },
     ],
   },

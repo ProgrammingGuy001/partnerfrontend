@@ -1,6 +1,22 @@
-// Check-ins that could not be sent (no signal) wait here, on the phone, and go out later.
+// Submissions that could not be sent (no signal) wait here, on the phone, and go out later:
+// check-ins/outs, material requests and GRNs, in one queue, oldest first.
 // Separate DB from photoDraft so neither one's versioning can break the other.
+// The DB keeps its first name: renaming it would strand entries already saved on phones.
 import { dashboardApi } from '@api/dashboardApi';
+import { bomAPI } from '@api/bomApi';
+import { grnApi } from '@api/grnApi';
+
+// kind -> how to send it. Entries saved before kinds existed are check-ins.
+const SENDERS = {
+  attendance: (args) => dashboardApi.recordAttendance(args),
+  requisite: ({ body }) => bomAPI.submitRequisite(body),
+  grn: ({ grnId, packages }) => grnApi.submit(grnId, packages),
+};
+const REFUSED = {
+  attendance: 'The server refused this check-in.',
+  requisite: 'The server refused this material request.',
+  grn: 'The server refused this GRN.',
+};
 
 const open = () => new Promise((resolve, reject) => {
   const request = indexedDB.open('attendance-outbox', 1);
@@ -30,7 +46,7 @@ export const subscribe = (fn) => { listeners.add(fn); return () => listeners.del
 export const getLastRejected = () => lastRejected;
 export const clearRejected = () => { lastRejected = []; notify(); };
 
-// entry = the exact arguments of dashboardApi.recordAttendance (files included).
+// entry = { kind, ...what SENDERS[kind] needs } (files included for check-ins).
 export const add = async (entry) => {
   const stored = { ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, queuedAt: Date.now() };
   await run('readwrite', (store) => store.put(stored));
@@ -40,7 +56,7 @@ export const add = async (entry) => {
 
 export const list = async () => {
   const all = await run('readonly', (store) => store.getAll());
-  return all.sort((a, b) => a.queuedAt - b.queuedAt);
+  return all.map((entry) => ({ kind: 'attendance', ...entry })).sort((a, b) => a.queuedAt - b.queuedAt);
 };
 
 export const remove = async (id) => {
@@ -56,15 +72,15 @@ const isRejection = (err) => err?.status >= 400 && err.status < 500 && ![401, 40
 export const flushEntries = async (entries, send, drop) => {
   const sent = [];
   const rejected = [];
-  for (const { id, queuedAt, ...args } of entries) {
+  for (const { id, queuedAt, kind = 'attendance', ...args } of entries) {
     try {
-      await send(args);
+      await send(kind, args);
       await drop(id);
       sent.push(id);
     } catch (err) {
       if (!isRejection(err)) break;
       await drop(id);
-      rejected.push({ id, queuedAt, attendanceType: args.attendanceType, message: err.message || 'The server refused this check-in.' });
+      rejected.push({ id, kind, queuedAt, attendanceType: args.attendanceType, message: err.message || REFUSED[kind] });
     }
   }
   return { sent, rejected };
@@ -75,7 +91,7 @@ let inFlight = null;
 export const flush = () => {
   inFlight ??= (async () => {
     try {
-      const result = await flushEntries(await list(), dashboardApi.recordAttendance, remove);
+      const result = await flushEntries(await list(), (kind, args) => SENDERS[kind](args), remove);
       if (result.rejected.length) { lastRejected = [...lastRejected, ...result.rejected]; notify(); }
       return result;
     } catch {
@@ -93,7 +109,7 @@ export const flush = () => {
 export const isNetworkFailure = (err) => !err?.status && !err?.data
   && (navigator.onLine === false || /^(Connection lost|Could not connect)/.test(err?.message || ''));
 
-const QUERIES_AFTER_SEND = ['partner-attendance', 'partner-roster', 'partner-jobs', 'partner-job'];
+const QUERIES_AFTER_SEND = ['partner-attendance', 'partner-roster', 'partner-jobs', 'partner-job', 'requisite-history', 'grn'];
 
 export const flushAndRefresh = async (queryClient) => {
   const result = await flush();
@@ -101,7 +117,7 @@ export const flushAndRefresh = async (queryClient) => {
   return result;
 };
 
-// Call once at startup: sends waiting check-ins now and whenever the phone gets signal back.
+// Call once at startup: sends waiting entries now and whenever the phone gets signal back.
 export const startOutboxSync = (queryClient) => {
   const go = () => flushAndRefresh(queryClient);
   window.addEventListener('online', go);

@@ -10,9 +10,9 @@ import { EmptyBlock, PageHeader } from './shared';
 
 const SubmitPage = () => {
   const bucket = useRequisiteStore((s) => s.bucket);
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState(null); // { queued } once submitted
 
-  if (success) return <SuccessPanel />;
+  if (success) return <SuccessPanel queued={success.queued} />;
   if (!bucket.length) {
     return (
       <div className="mx-auto max-w-lg">
@@ -26,7 +26,7 @@ const SubmitPage = () => {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Confirm Requisite" subtitle="Review the request before submission." back={{ to: '/requisite/bucket', label: 'Back to bucket' }} />
-      <SubmitForm onSubmitted={() => setSuccess(true)} />
+      <SubmitForm onSubmitted={setSuccess} />
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold tracking-tight">Items Summary</h2>
         <StatusBadge tone="info">{bucket.length} total</StatusBadge>

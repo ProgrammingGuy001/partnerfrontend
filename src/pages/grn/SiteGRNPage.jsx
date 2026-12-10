@@ -9,6 +9,8 @@ import StatusBadge from '@components/common/StatusBadge';
 import { Skeleton } from '@components/ui/skeleton';
 import { grnApi } from '../../api/grnApi';
 import { getApiErrorMessage } from '../../api/apiErrors';
+import { add as queueEntry, isNetworkFailure } from '@utils/outbox';
+import { useOutbox } from '@hooks/useOutbox';
 
 const KEY = ['grn', 'assigned'];
 
@@ -27,11 +29,32 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
   const missing = packages.filter((p) => !received[p.id]).length;
   const done = packages.length - missing;
 
+  const outbox = useOutbox('grn');
+  // Saved on this phone, waiting for signal: locked like a submitted GRN so it is not sent twice.
+  const queued = outbox.entries.some((entry) => entry.grnId === grn.id);
+  const refused = outbox.lastRejected.length > 0;
+  const locked = submitted || queued;
+
   const submit = useMutation({
-    mutationFn: () => grnApi.submit(grn.id, packages.map((p) => ({ package_id: p.id, is_received: received[p.id] ?? false }))),
-    onSuccess: (updated) => { setConfirming(false); onSubmitted(updated); },
+    mutationFn: async () => {
+      const ticks = packages.map((p) => ({ package_id: p.id, is_received: received[p.id] ?? false }));
+      try {
+        return await grnApi.submit(grn.id, ticks);
+      } catch (err) {
+        if (!isNetworkFailure(err)) throw err;
+        await queueEntry({ kind: 'grn', grnId: grn.id, packages: ticks });
+        return null; // queued, not submitted
+      }
+    },
+    onSuccess: (updated) => { setConfirming(false); if (updated) onSubmitted(updated); },
     onError: () => setConfirming(false),
   });
+
+  const [flushing, setFlushing] = useState(false);
+  const sendNow = async () => {
+    setFlushing(true);
+    try { await outbox.flush(); } finally { setFlushing(false); }
+  };
 
   const subtitle = grn.odoo_picking_name && grn.odoo_picking_name !== grn.source_document
     ? `${grn.source_document} · ${grn.odoo_picking_name}`
@@ -51,6 +74,18 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
           {grn.odoo_sync_error && <Message>Odoo sync failed. {grn.odoo_sync_error}</Message>}
           {refreshError && <Message tone="warning">Showing saved GRN details. {refreshError}</Message>}
           {submit.isError && <Message>GRN not submitted. {getApiErrorMessage(submit.error)}</Message>}
+          {queued && !submitted && (
+            <div className="space-y-3">
+              <Message tone="warning">This GRN is saved on this phone. It will be sent when the internet is back.</Message>
+              <Button variant="outline" fullWidth loading={flushing} loadingLabel="Sending…" onClick={sendNow}>Send now</Button>
+            </div>
+          )}
+          {refused && (
+            <div className="space-y-3">
+              <Message><span>A saved GRN was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></Message>
+              <Button variant="outline" fullWidth onClick={outbox.dismissRejected}>Dismiss</Button>
+            </div>
+          )}
 
           <div>
             <div className="mb-2 flex items-center justify-between text-sm font-semibold">
@@ -73,7 +108,7 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
                   fullWidth
                   role="checkbox"
                   aria-checked={on}
-                  disabled={submitted}
+                  disabled={locked}
                   onClick={() => setReceived((prev) => ({ ...prev, [pkg.id]: !prev[pkg.id] }))}
                   className={`h-auto min-h-11 justify-start gap-3 py-3 text-left disabled:opacity-100 ${on ? 'border-success bg-success/10 text-success' : ''}`}
                 >
@@ -86,7 +121,7 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
             })}
           </div>
 
-          {!submitted && packages.length > 0 && (
+          {!locked && packages.length > 0 && (
             <Button fullWidth size="lg" onClick={() => setConfirming(true)}>Submit GRN</Button>
           )}
         </div>

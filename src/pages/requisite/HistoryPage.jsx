@@ -10,6 +10,7 @@ import { bomAPI } from '@api/bomApi';
 import { getApiErrorMessage } from '@api/apiErrors';
 import { useToast } from '@hooks/useToast';
 import { formatters } from '@utils/formatters';
+import { useOutbox } from '@hooks/useOutbox';
 import { EmptyBlock, Notice, PageHeader } from './shared';
 
 const PAGE = 100;
@@ -109,6 +110,8 @@ const HistoryPage = () => {
   const [term, setTerm] = useState('');
   const [status, setStatus] = useState('all');
   const [busy, setBusy] = useState({}); // { [id]: action in flight }
+  const outbox = useOutbox('requisite');
+  const [flushing, setFlushing] = useState(false);
 
   const { data: history = [], isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['requisite-history', limit],
@@ -143,6 +146,27 @@ const HistoryPage = () => {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="History" subtitle="Submitted site requisites" back={{ to: '/requisite', label: 'Back to materials' }} />
+
+      {/* Requests saved offline are not in the server's history until they are sent. */}
+      {outbox.pending > 0 && (
+        <Card padding="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-base font-semibold">Saved on this phone</p>
+            <StatusBadge tone="warning">{`Waiting to send: ${outbox.pending}`}</StatusBadge>
+          </div>
+          {outbox.entries.map((entry) => (
+            <p key={entry.id} className="text-sm text-muted-foreground">{`SO: ${entry.body.sales_order} · Items: ${entry.body.items.length}`}</p>
+          ))}
+          <p className="text-sm text-muted-foreground">These are saved on this phone. They will be sent when the internet is back.</p>
+          <Button variant="outline" className="h-12" loading={flushing} loadingLabel="Sending…" onClick={async () => { setFlushing(true); try { await outbox.flush(); } finally { setFlushing(false); } }}>Send now</Button>
+        </Card>
+      )}
+      {outbox.lastRejected.length > 0 && (
+        <Card padding="space-y-3 p-4">
+          <p role="alert" className="text-base text-destructive"><span>A saved material request was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></p>
+          <Button variant="outline" className="h-12" onClick={outbox.dismissRejected}>Dismiss</Button>
+        </Card>
+      )}
 
       <Card padding="space-y-4 p-4">
         <Input type="search" aria-label="Search requisite history" placeholder="RO, SO or POC Name" value={term} onChange={(e) => setTerm(e.target.value)} />

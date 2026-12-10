@@ -6,6 +6,7 @@ import StatusBadge from '@components/common/StatusBadge';
 import { Input } from '@components/ui/input';
 import { Skeleton } from '@components/ui/skeleton';
 import { bomAPI } from '@api/bomApi';
+import { add as queueEntry, isNetworkFailure } from '@utils/outbox';
 import { getApiErrorMessage, getApiFieldErrors } from '@api/apiErrors';
 import useRequisiteStore from '@/store/requisiteStore';
 import { Field, Notice } from './shared';
@@ -44,21 +45,35 @@ const SubmitForm = ({ onSubmitted }) => {
     setLoading(true);
     setError('');
     setFieldErrors({});
+    const body = {
+      sales_order: salesOrder,
+      cabinet_position: cabinetPosition,
+      expected_delivery: expectedDelivery || null,
+      do_number: doNumber.trim() || null,
+      items: bucket,
+    };
+    // No signal: keep the request on the phone; it is sent (and checked by the server) later.
+    const queue = async () => {
+      await queueEntry({ kind: 'requisite', body });
+      clearBucket();
+      onSubmitted({ queued: true });
+    };
     try {
-      const { data: details } = await lookup.refetch();
+      const { data: details, error: lookupError } = await lookup.refetch();
+      // Offline, the SO details already on screen are enough to save the request for later.
+      if (!details && isNetworkFailure(lookupError) && soDetails) return await queue();
       if (!details) {
         setError('Sales order details must be fetched from Odoo before submitting the site requisite.');
         return;
       }
-      await bomAPI.submitRequisite({
-        sales_order: salesOrder,
-        cabinet_position: cabinetPosition,
-        expected_delivery: expectedDelivery || null,
-        do_number: doNumber.trim() || null,
-        items: bucket,
-      });
+      try {
+        await bomAPI.submitRequisite(body);
+      } catch (err) {
+        if (isNetworkFailure(err)) return await queue();
+        throw err;
+      }
       clearBucket();
-      onSubmitted();
+      onSubmitted({ queued: false });
     } catch (err) {
       setError(getApiErrorMessage(err));
       setFieldErrors(getApiFieldErrors(err));

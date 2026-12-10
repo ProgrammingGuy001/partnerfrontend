@@ -9,7 +9,7 @@ import { useAuthStore } from './store/authStore'
 import useChecklistStore from './store/checklistStore'
 import { useDashboardStore } from './store/dashboardStore'
 import { useVerificationStore } from './store/verificationStore'
-import { startOutboxSync } from '@utils/attendanceOutbox'
+import { startOutboxSync } from '@utils/outbox'
 
 const queryClient = new QueryClient({
   defaultOptions: {

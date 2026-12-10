@@ -1,11 +1,14 @@
 
-import React from 'react';
+import React, { useRef } from 'react';
+import useRouteFocus from '@hooks/useRouteFocus';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import Footer from './Footer';
 import BottomNav from './BottomNav';
 
 const Layout = ({ children }) => {
+  const mainRef = useRef(null);
+  useRouteFocus(mainRef);
   return (
     <div className="min-h-dvh bg-background flex flex-col">
       <a
@@ -20,9 +23,10 @@ const Layout = ({ children }) => {
         <Sidebar />
 
         <main
+          ref={mainRef}
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 w-full"
+          className="min-w-0 flex-1 w-full outline-none"
         >
           {/* Bottom padding keeps content clear of the phone tab bar. */}
           <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:py-8">

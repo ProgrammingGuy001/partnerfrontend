@@ -21,10 +21,12 @@ import { collapseRosterVisits, pickVisit, visitAttendanceType, visitCanRecord } 
 import { emptyReport, hasAccomplishment, normalizeReport } from '@utils/dailyReport';
 import { checkOutReportLabel, filesDailyInstallationReport } from '@utils/jobDocuments';
 import { rosterStatusLabel, ROSTER_STATUS_TONE } from '@utils/status';
-import { Camera, CircleCheck, MapPin } from 'lucide-react';
+import { Camera, CircleCheck, CloudOff, MapPin } from 'lucide-react';
 import DailyReportForm from './DailyReportForm';
 import CallSupervisorButton from './CallSupervisorButton';
 import SelfieCamera from './SelfieCamera';
+import { add as queueAttendance, isNetworkFailure } from '../../utils/attendanceOutbox';
+import { useAttendanceOutbox } from '@hooks/useAttendanceOutbox';
 import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '../../utils/photoDraft';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
 
@@ -118,6 +120,8 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
     return job?.customer_name || job?.name || `Job #${id}`;
   };
   const { mutateAsync: record, isPending } = useRecordAttendance();
+  const outbox = useAttendanceOutbox();
+  const [flushing, setFlushing] = useState(false);
 
   const hasLink = Boolean(initialRosterEntryId || initialJobId);
   const suggestedEntry = pickVisit(rosterVisits, initialRosterEntryId, initialJobId);
@@ -323,8 +327,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       setLocating(false);
     }
 
-    try {
-      const result = await record({
+    const submission = {
         jobId,
         rosterEntryId: rosterEntryId || '',
         latitude: position.coords.latitude,
@@ -337,7 +340,9 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         progressPhotos: sendingReport && inlineReport ? progressPhotos.files : [],
         sundayReason: sundayReason.trim() || undefined,
         notes: notes.trim() || undefined,
-      });
+    };
+    try {
+      const result = await record(submission);
       // Sunday: filed for approval instead of recorded (HTTP 202 counts as success to axios).
       if (result?.status === 'pending_approval') {
         setSundayReason('');
@@ -346,6 +351,13 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       }
       finishSuccess(result);
     } catch (err) {
+      if (isNetworkFailure(err)) {
+        try {
+          await queueAttendance(submission);
+          setDone({ kind: 'queued', attendanceType });
+          return resetFlow();
+        } catch { /* could not save on the phone either: fall through to the plain error */ }
+      }
       if (err?.uncertain) return confirmSent(lastRecordId);
       // 409 = request already waiting on the superadmin, 403 = rejected one.
       if ((err.status === 403 || err.status === 409) && /sunday/i.test(err.message || '')) {
@@ -399,7 +411,18 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
   // ---- screens ----
   let body;
-  if (done) {
+  if (done?.kind === 'queued') {
+    body = (
+      <div className="space-y-5 text-center" role="status">
+        <CloudOff className="mx-auto size-16 text-warning" aria-hidden="true" />
+        <h2 className="text-2xl font-bold">Saved on this phone</h2>
+        <p className="text-base text-muted-foreground">
+          {done.attendanceType === 'check_out' ? 'Your check-out is saved on this phone. It will be sent when the internet is back.' : 'Your check-in is saved on this phone. It will be sent when the internet is back.'}
+        </p>
+        <Button asChild className={big}><Link to="/dashboard">Back to home</Link></Button>
+      </div>
+    );
+  } else if (done) {
     body = (
       <div className="space-y-5 text-center" role="status">
         <CircleCheck className="mx-auto size-16 text-success" aria-hidden="true" />
@@ -558,6 +581,24 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
+      {outbox.pending > 0 && (
+        <Card padding="p-5">
+          <div className="space-y-3">
+            <StatusBadge tone="warning">{`Waiting to send: ${outbox.pending}`}</StatusBadge>
+            <p className="text-base text-muted-foreground">These are saved on this phone. They will be sent when the internet is back.</p>
+            <Button variant="outline" loading={flushing} loadingLabel="Sending…" onClick={async () => { setFlushing(true); try { await outbox.flush(); } finally { setFlushing(false); } }} className={big}>Send now</Button>
+          </div>
+        </Card>
+      )}
+      {outbox.lastRejected.length > 0 && (
+        <Card padding="p-5">
+          <div className="space-y-3">
+            <Message><span>A saved check-in was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></Message>
+            <Button variant="outline" onClick={outbox.dismissRejected} className={big}>Dismiss</Button>
+          </div>
+        </Card>
+      )}
+
       <Card title="Check in/out" padding="p-5">
         {rosterError && rosterVisits.length > 0 && <div className="mb-4"><Message tone="warning">Your schedule could not refresh. Showing the last saved schedule.</Message></div>}
         {sundayError && <div className="mb-4"><Message tone="warning">Sunday requests did not load. {sundayError}</Message></div>}

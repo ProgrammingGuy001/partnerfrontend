@@ -10,7 +10,9 @@ import { verificationApi } from '@api/verificationApi';
 import { VERIFICATION_STEPS } from '@utils/constants';
 import Button from '@components/common/Button';
 import Modal from '@components/common/Modal';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { CalendarDays, Package } from 'lucide-react';
+import { isAccountReady } from '@utils/account';
 import { useToast } from '@hooks/useToast';
 import { getApiErrorMessage } from '@api/apiErrors';
 
@@ -99,6 +101,7 @@ const VerificationPage = () => {
     nextStep();
   };
 
+  const accountReady = useAuthStore((state) => isAccountReady(state.user));
   const handleBankSuccess = (status) => setVerificationStatus(status);
   const hasDetails = isPanVerified || isBankVerified || isDocumentUploaded || isIdVerified;
 
@@ -165,6 +168,17 @@ const VerificationPage = () => {
           />
         )}
       </div>
+
+      {accountReady && (
+        <div className="mt-10 grid gap-3 sm:grid-cols-2">
+          <Button asChild variant="outline" className="h-12 justify-start text-base">
+            <Link to="/roster"><CalendarDays className="size-5" aria-hidden="true" />My schedule</Link>
+          </Button>
+          <Button asChild variant="outline" className="h-12 justify-start text-base">
+            <Link to="/grn"><Package className="size-5" aria-hidden="true" />Materials received</Link>
+          </Button>
+        </div>
+      )}
 
       {hasDetails && (
         <div className="mt-12 border-t pt-6">

@@ -21,10 +21,12 @@ import { collapseRosterVisits, pickVisit, visitAttendanceType, visitCanRecord } 
 import { emptyReport, hasAccomplishment, normalizeReport } from '@utils/dailyReport';
 import { checkOutReportLabel, filesDailyInstallationReport } from '@utils/jobDocuments';
 import { rosterStatusLabel, ROSTER_STATUS_TONE } from '@utils/status';
-import { Camera, CircleCheck, MapPin } from 'lucide-react';
+import { Camera, CircleCheck, CloudOff, MapPin } from 'lucide-react';
 import DailyReportForm from './DailyReportForm';
 import CallSupervisorButton from './CallSupervisorButton';
 import SelfieCamera from './SelfieCamera';
+import { add as queueEntry, isNetworkFailure } from '@utils/outbox';
+import { useOutbox } from '@hooks/useOutbox';
 import { loadPhotoDraft, savePhotoDraft, clearPhotoDraft } from '../../utils/photoDraft';
 import { getApiErrorMessage, getApiFieldErrors } from '../../api/apiErrors';
 
@@ -110,8 +112,14 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const { data: jobs = [] } = useJobs();
   const { data: roster = { entries: [] }, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useRoster(todayISO());
   const records = attendance.records || [];
+  const jobName = (id) => {
+    const job = jobs.find((j) => j.id === id);
+    return job?.customer_name || job?.name || `Job #${id}`;
+  };
   const rosterVisits = collapseRosterVisits(roster.entries || []);
   const { mutateAsync: record, isPending } = useRecordAttendance();
+  const outbox = useOutbox('attendance');
+  const [flushing, setFlushing] = useState(false);
 
   const hasLink = Boolean(initialRosterEntryId || initialJobId);
   const suggestedEntry = pickVisit(rosterVisits, initialRosterEntryId, initialJobId);
@@ -317,8 +325,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       setLocating(false);
     }
 
-    try {
-      const result = await record({
+    const submission = {
         jobId,
         rosterEntryId: rosterEntryId || '',
         latitude: position.coords.latitude,
@@ -331,7 +338,9 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
         progressPhotos: sendingReport && inlineReport ? progressPhotos.files : [],
         sundayReason: sundayReason.trim() || undefined,
         notes: notes.trim() || undefined,
-      });
+    };
+    try {
+      const result = await record(submission);
       // Sunday: filed for approval instead of recorded (HTTP 202 counts as success to axios).
       if (result?.status === 'pending_approval') {
         setSundayReason('');
@@ -340,6 +349,13 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       }
       finishSuccess(result);
     } catch (err) {
+      if (isNetworkFailure(err)) {
+        try {
+          await queueEntry({ kind: 'attendance', ...submission });
+          setDone({ kind: 'queued', attendanceType });
+          return resetFlow();
+        } catch { /* could not save on the phone either: fall through to the plain error */ }
+      }
       if (err?.uncertain) return confirmSent(lastRecordId);
       // 409 = request already waiting on the superadmin, 403 = rejected one.
       if ((err.status === 403 || err.status === 409) && /sunday/i.test(err.message || '')) {
@@ -393,7 +409,18 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
   // ---- screens ----
   let body;
-  if (done) {
+  if (done?.kind === 'queued') {
+    body = (
+      <div className="space-y-5 text-center" role="status">
+        <CloudOff className="mx-auto size-16 text-warning" aria-hidden="true" />
+        <h2 className="text-2xl font-bold">Saved on this phone</h2>
+        <p className="text-base text-muted-foreground">
+          {done.attendanceType === 'check_out' ? 'Your check-out is saved on this phone. It will be sent when the internet is back.' : 'Your check-in is saved on this phone. It will be sent when the internet is back.'}
+        </p>
+        <Button asChild className={big}><Link to="/dashboard">Back to home</Link></Button>
+      </div>
+    );
+  } else if (done) {
     body = (
       <div className="space-y-5 text-center" role="status">
         <CircleCheck className="mx-auto size-16 text-success" aria-hidden="true" />
@@ -552,6 +579,24 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
+      {outbox.pending > 0 && (
+        <Card padding="p-5">
+          <div className="space-y-3">
+            <StatusBadge tone="warning">{`Waiting to send: ${outbox.pending}`}</StatusBadge>
+            <p className="text-base text-muted-foreground">These are saved on this phone. They will be sent when the internet is back.</p>
+            <Button variant="outline" loading={flushing} loadingLabel="Sending…" onClick={async () => { setFlushing(true); try { await outbox.flush(); } finally { setFlushing(false); } }} className={big}>Send now</Button>
+          </div>
+        </Card>
+      )}
+      {outbox.lastRejected.length > 0 && (
+        <Card padding="p-5">
+          <div className="space-y-3">
+            <Message><span>A saved check-in was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></Message>
+            <Button variant="outline" onClick={outbox.dismissRejected} className={big}>Dismiss</Button>
+          </div>
+        </Card>
+      )}
+
       <Card title="Check in/out" padding="p-5">
         {rosterError && rosterVisits.length > 0 && <div className="mb-4"><Message tone="warning">Your schedule could not refresh. Showing the last saved schedule.</Message></div>}
         {sundayError && <div className="mb-4"><Message tone="warning">Sunday requests did not load. {sundayError}</Message></div>}
@@ -561,6 +606,20 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       {showHistory && (
         <Card title="Your recent check-ins" padding="p-5">
           <div className="space-y-3">
+            {/* Saved on this phone, not sent yet: listed first, marked, so nothing looks lost. */}
+            {outbox.entries.length > 0 && (
+              <ul className="space-y-2">
+                {outbox.entries.map((entry) => (
+                  <li key={entry.id} className="space-y-1 rounded-lg border border-dashed border-border p-3 text-base">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold">{`${entry.attendanceType === 'check_out' ? 'Checked out' : 'Checked in'} · ${formatters.dateTime(new Date(entry.queuedAt).toISOString())}`}</p>
+                      <StatusBadge tone="warning">Waiting to send</StatusBadge>
+                    </div>
+                    <p className="text-muted-foreground">{entry.jobId ? jobName(Number(entry.jobId)) : 'No job'}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
             {isLoading ? (
               <p role="status" className="text-base text-muted-foreground">Loading…</p>
             ) : attendanceError && records.length === 0 ? (
@@ -569,7 +628,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
                 <Button variant="secondary" onClick={() => refetchAttendance()} className={big}>Try again</Button>
               </div>
             ) : records.length === 0 ? (
-              <p className="text-base text-muted-foreground">No check-ins yet.</p>
+              outbox.entries.length === 0 && <p className="text-base text-muted-foreground">No check-ins yet.</p>
             ) : (
               <>
                 {attendanceError && <Message tone="warning">Showing saved check-ins. The latest ones did not load.</Message>}

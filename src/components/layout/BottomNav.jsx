@@ -1,13 +1,14 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Camera, CircleCheck, House } from 'lucide-react';
+import { Camera, CircleCheck, House, PackagePlus } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { isAccountReady } from '@utils/account';
 
-// Phone-only: the whole app fits in three tabs, so there is no "More" menu.
+// Phone-only. Schedule and materials received open from the Account tab, as in the old app.
 const TABS = [
   { label: 'My jobs', path: '/dashboard', icon: House },
   { label: 'Check in/out', path: '/attendance', icon: Camera },
+  { label: 'Materials', path: '/requisite', icon: PackagePlus },
   { label: 'Account', path: '/verification', icon: CircleCheck },
 ];
 

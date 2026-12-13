@@ -1,9 +1,11 @@
 import { Toaster } from 'react-hot-toast';
 import AppRoutes from './routes/AppRoutes';
+import InstallPrompt from './components/common/InstallPrompt';
 
 function App() {
   return (
     <>
+      <InstallPrompt />
       <AppRoutes />
       <Toaster
         position="top-right"

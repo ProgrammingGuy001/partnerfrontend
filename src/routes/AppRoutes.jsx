@@ -20,6 +20,13 @@ const JobDetailPage = React.lazy(() => import('@pages/dashboard/JobDetailPage'))
 const NotFoundPage = React.lazy(() => import('@pages/NotFoundPage'));
 const ChecklistPage = React.lazy(() => import('@components/Checklist/ChecklistPage'));
 const AttendancePage = React.lazy(() => import('../pages/AttendancePage'));
+const RosterPage = React.lazy(() => import('@pages/roster/RosterPage'));
+const SiteGRNPage = React.lazy(() => import('@pages/grn/SiteGRNPage'));
+const RequisitePage = React.lazy(() => import('@pages/requisite/RequisitePage'));
+const BucketPage = React.lazy(() => import('@pages/requisite/BucketPage'));
+const ReviewPage = React.lazy(() => import('@pages/requisite/ReviewPage'));
+const SubmitPage = React.lazy(() => import('@pages/requisite/SubmitPage'));
+const HistoryPage = React.lazy(() => import('@pages/requisite/HistoryPage'));
 
 
 function AppRoutes() {
@@ -79,6 +86,13 @@ function AppRoutes() {
             element={<ChecklistPage />}
           />
           <Route path="/attendance" element={<AttendancePage />} />
+          <Route path="/roster" element={<RosterPage />} />
+          <Route path="/grn" element={<SiteGRNPage />} />
+          <Route path="/requisite" element={<RequisitePage />} />
+          <Route path="/requisite/bucket" element={<BucketPage />} />
+          <Route path="/requisite/review" element={<ReviewPage />} />
+          <Route path="/requisite/submit" element={<SubmitPage />} />
+          <Route path="/requisite/history" element={<HistoryPage />} />
           <Route path="/daily-report" element={<Navigate to="/attendance" replace />} />
         </Route>
 

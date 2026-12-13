@@ -13,18 +13,14 @@ const todayISO = () => {
 };
 
 // The backend decides where the day stands (app/routes/roster.py::_entry_status).
-// Check-in starts or resumes the job, so a job that is not started needs one action only.
 // Each state gets one sentence and one primary action, never two competing ones.
 const jobLink = (entry) => ({ label: 'Open job', to: `/dashboard/jobs/${entry.job_id}` });
 const checkInLink = (entry) => `/attendance?entry=${entry.id}`;
 const STATE_COPY = {
   blocked: {
     headline: (entry) => (entry.job?.status === 'paused' ? 'Paused' : 'Not started'),
-    body: (entry) => (entry.job?.status === 'paused' ? 'Check in to resume work.' : 'Check in to start work.'),
-    action: (entry) => ({
-      label: entry.job?.status === 'paused' ? 'Check in to resume work' : 'Check in and start work',
-      to: checkInLink(entry),
-    }),
+    body: 'Ask your supervisor before checking in.',
+    action: jobLink,
   },
   scheduled: {
     headline: 'Check in not open yet',
@@ -35,7 +31,7 @@ const STATE_COPY = {
     headline: 'Check in now',
     body: 'Take a photo at the site to begin.',
     action: (entry) => ({
-      label: entry.job?.status === 'in_progress' ? 'Check in' : entry.job?.status === 'paused' ? 'Check in to resume work' : 'Check in and start work',
+      label: 'Check in',
       to: checkInLink(entry),
     }),
   },

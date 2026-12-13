@@ -132,9 +132,12 @@ const JobDetailPage = () => {
           <Link to={`/attendance?entry=${todayEntry.id}`}>Check out</Link>
         </Button>
       )}
-      {['check_in_open', 'blocked'].includes(todayEntry?.status) && (
+      {todayEntry?.status === 'blocked' && job.status === 'paused' && (
+        <p role="status">Ask your supervisor to resume this job before you check in.</p>
+      )}
+      {todayEntry?.status === 'check_in_open' && (
         <Button asChild size="lg" className="h-14 w-full text-lg">
-          <Link to={`/attendance?entry=${todayEntry.id}`}>{job.status === 'in_progress' ? 'Check in' : job.status === 'paused' ? 'Check in to resume work' : 'Check in and start work'}</Link>
+          <Link to={`/attendance?entry=${todayEntry.id}`}>Check in</Link>
         </Button>
       )}
       {rosterError && !roster && (

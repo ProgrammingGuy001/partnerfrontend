@@ -110,13 +110,7 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
   const { data: jobs = [] } = useJobs();
   const { data: roster = { entries: [] }, isLoading: rosterLoading, error: rosterError, refetch: refetchRoster } = useRoster(todayISO());
   const records = attendance.records || [];
-  const overdueReports = (attendance.missing_reports || []).filter((item) => item.status === 'overdue');
   const rosterVisits = collapseRosterVisits(roster.entries || []);
-  const jobName = (id) => {
-    if (!id) return 'Day without a job';
-    const job = jobs.find((j) => j.id === id);
-    return job?.customer_name || job?.name || `Job #${id}`;
-  };
   const { mutateAsync: record, isPending } = useRecordAttendance();
 
   const hasLink = Boolean(initialRosterEntryId || initialJobId);
@@ -567,10 +561,6 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
       {showHistory && (
         <Card title="Your recent check-ins" padding="p-5">
           <div className="space-y-3">
-            {/* Only reports past their cut-off are a problem; today's open check-in is not. */}
-            {overdueReports.length > 0 && (
-              <Message>{`Report not sent: ${overdueReports.map((item) => `${jobName(item.job_id)} (${formatters.date(item.attendance_date)})`).join(', ')}`}</Message>
-            )}
             {isLoading ? (
               <p role="status" className="text-base text-muted-foreground">Loading…</p>
             ) : attendanceError && records.length === 0 ? (
@@ -588,7 +578,6 @@ const DailyAttendance = ({ initialRosterEntryId = '', initialJobId = '' }) => {
                     <li key={r.id} className="rounded-lg border border-border p-3 text-base">
                       <p className="font-semibold">{r.attendance_type === 'check_out' ? 'Checked out' : 'Checked in'} · {formatters.dateTime(r.recorded_at)}</p>
                       <p className="text-muted-foreground">{r.job_id ? (jobs.find((job) => job.id === r.job_id)?.name || `Job ${r.job_id}`) : 'No job'}</p>
-                      {r.report_status === 'submitted_late' && <p className="font-semibold text-destructive">Report sent late</p>}
                       {r.report_document_url && <a href={r.report_document_url} download target="_blank" rel="noreferrer" className="font-medium text-primary underline">View report</a>}
                     </li>
                   ))}

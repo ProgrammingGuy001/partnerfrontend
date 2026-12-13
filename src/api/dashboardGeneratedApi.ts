@@ -1,11 +1,6 @@
 import {
-  createAdditionalInvoiceRequestApiV1DashboardJobsJobIdInvoiceRequestsPost,
-  createInvoiceRequestApiV1DashboardJobsJobIdInvoiceRequestPost,
   createSundayWorkRequestApiV1DashboardSundayRequestsPost,
-  downloadInvoiceBillApiV1DashboardJobsJobIdInvoiceRequestDownloadGet,
-  downloadInvoiceRequestBillApiV1DashboardJobsJobIdInvoiceRequestsInvoiceRequestIdDownloadGet,
   finishAssignedJobApiV1DashboardJobsJobIdFinishPost,
-  getBillingApiV1DashboardJobsJobIdBillingGet,
   getIndependentAttendanceApiV1DashboardAttendanceGet,
   getJobChecklistsApiV1DashboardJobsJobIdChecklistsGet,
   getSingleJobApiV1DashboardJobsJobIdGet,
@@ -13,7 +8,6 @@ import {
   recordIndependentAttendanceApiV1DashboardAttendancePost,
   startAssignedJobApiV1DashboardJobsJobIdStartPost,
   uploadCompletionDocumentApiV1DashboardJobsJobIdCompletionDocumentsDocumentTypePost,
-  type AppRoutesJobCreateInvoiceRequestRequest,
   type BodyRecordIndependentAttendanceApiV1DashboardAttendancePost,
   type JobFinish,
   type JobStart,
@@ -36,13 +30,3 @@ export const recordAttendance = (body: BodyRecordIndependentAttendanceApiV1Dashb
 export const getAttendance = (skip = 0, limit = 50) => data(getIndependentAttendanceApiV1DashboardAttendanceGet({ query: { skip, limit }, throwOnError: true }));
 export const getSundayRequests = () => data(listMySundayWorkRequestsApiV1DashboardSundayRequestsGet({ throwOnError: true }));
 export const createSundayRequest = (requestDate: string, reason?: string) => data(createSundayWorkRequestApiV1DashboardSundayRequestsPost({ body: { request_date: requestDate, reason: reason?.trim() || null }, throwOnError: true }));
-export const getBilling = (jobId: number) => data(getBillingApiV1DashboardJobsJobIdBillingGet({ path: { job_id: jobId }, throwOnError: true }));
-export const requestInvoice = (jobId: number) => data(createInvoiceRequestApiV1DashboardJobsJobIdInvoiceRequestPost({ path: { job_id: jobId }, throwOnError: true }));
-export const requestAdditionalInvoice = (jobId: number, body: AppRoutesJobCreateInvoiceRequestRequest) => data(createAdditionalInvoiceRequestApiV1DashboardJobsJobIdInvoiceRequestsPost({ path: { job_id: jobId }, body, throwOnError: true }));
-
-export const downloadInvoice = async (jobId: number, invoiceRequestId?: number) => {
-  const response = invoiceRequestId
-    ? await downloadInvoiceRequestBillApiV1DashboardJobsJobIdInvoiceRequestsInvoiceRequestIdDownloadGet({ path: { job_id: jobId, invoice_request_id: invoiceRequestId }, responseType: 'blob', throwOnError: true })
-    : await downloadInvoiceBillApiV1DashboardJobsJobIdInvoiceRequestDownloadGet({ path: { job_id: jobId }, responseType: 'blob', throwOnError: true });
-  return response.data as Blob;
-};

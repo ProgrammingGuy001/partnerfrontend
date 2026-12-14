@@ -38,7 +38,7 @@ const TreeNode = ({ node, depth = 0, onAdd }) => {
           <p className="text-sm">{node.product_name}</p>
           {node.cabinet_position ? <p className="text-xs text-muted-foreground">Position: {node.cabinet_position}</p> : null}
         </div>
-        <Button variant="outline" size="icon-sm" aria-label={`Add ${node.product_name} to bucket`} onClick={() => onAdd(node)}><Plus /></Button>
+        <Button variant="outline" size="icon-sm" aria-label={`Add ${node.product_name} to list`} onClick={() => onAdd(node)}><Plus /></Button>
       </div>
       {open ? kids.map((child, i) => <TreeNode key={`${child.product_name}-${i}`} node={child} depth={depth + 1} onAdd={onAdd} />) : null}
     </div>
@@ -58,7 +58,7 @@ const AddDialog = ({ item, onClose, onSave }) => {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add to Bucket</DialogTitle>
+          <DialogTitle>Add to list</DialogTitle>
           <DialogDescription>{item.product_name}</DialogDescription>
         </DialogHeader>
         <Field label="Quantity" error={error}>
@@ -67,7 +67,7 @@ const AddDialog = ({ item, onClose, onSave }) => {
         <Field label="Department">
           <DepartmentPicker value={form.responsible_department} onChange={(v) => set({ responsible_department: v })} />
         </Field>
-        <Field label="Component status">
+        <Field label="Status of this item">
           <Input value={form.component_status} maxLength={100} placeholder="e.g. damaged or missing" onChange={(e) => set({ component_status: e.target.value })} />
         </Field>
         <Field label="Issue description">
@@ -134,12 +134,12 @@ const RequisitePage = () => {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader
-        title="Site Requisite"
-        subtitle="Create a material request"
+        title="Order materials"
+        subtitle="Choose what you need"
         action={
           <div className="flex gap-2">
             <Button asChild variant="outline" size="sm"><Link to="/requisite/history"><History aria-hidden="true" />History</Link></Button>
-            <Button asChild size="sm"><Link to="/requisite/review" aria-label={`Review requisite, ${bucket.length} items`}><ShoppingBasket aria-hidden="true" />{bucket.length}</Link></Button>
+            <Button asChild size="sm"><Link to="/requisite/review" aria-label={`Your list, ${bucket.length} items`}><ShoppingBasket aria-hidden="true" />{bucket.length}</Link></Button>
           </div>
         }
       />
@@ -155,7 +155,7 @@ const RequisitePage = () => {
 
       {error ? <Notice onRetry={so ? load : undefined} retrying={loading}>{error}</Notice> : null}
       {detailsError && contextMatches ? (
-        <Notice tone="warning" title="SO details not available yet">{detailsError}</Notice>
+        <Notice tone="warning" title="Order details not available yet">{detailsError}</Notice>
       ) : null}
 
       {loading ? (
@@ -169,7 +169,7 @@ const RequisitePage = () => {
           {soDetails.project_name && soDetails.customer_name ? <p className="text-sm text-muted-foreground">{soDetails.customer_name}</p> : null}
           <div className="flex flex-wrap gap-2">
             {soDetails.order_state ? <StatusBadge tone="info">{formatOrderState(soDetails.order_state)}</StatusBadge> : null}
-            {soDetails.client_order_ref ? <StatusBadge>POC · {soDetails.client_order_ref}</StatusBadge> : null}
+            {soDetails.client_order_ref ? <StatusBadge>Contact · {soDetails.client_order_ref}</StatusBadge> : null}
           </div>
           {address ? <p className="border-t pt-2 text-sm text-muted-foreground">{address}</p> : null}
         </Card>
@@ -179,7 +179,7 @@ const RequisitePage = () => {
         <section className="space-y-3" aria-labelledby="materials-title">
           <div>
             <h2 id="materials-title" className="text-xl font-semibold tracking-tight">Materials</h2>
-            <p className="text-sm text-muted-foreground">Tap + to add an item to your bucket.</p>
+            <p className="text-sm text-muted-foreground">Tap + to add an item to your list.</p>
           </div>
           <Input type="search" aria-label="Search materials" placeholder="Search materials" value={search} onChange={(e) => setSearch(e.target.value)} />
           <Card padding="p-2">
@@ -198,9 +198,9 @@ const RequisitePage = () => {
         <AddDialog item={selected} onClose={() => setSelected(null)} onSave={(data) => { addToBucket(data); setSelected(null); }} />
       ) : null}
 
-      <Modal isOpen={confirmClear} onClose={() => setConfirmClear(false)} title="Clear your bucket?" size="sm">
+      <Modal isOpen={confirmClear} onClose={() => setConfirmClear(false)} title="Clear your list?" size="sm">
         <p className="mb-6 text-base text-foreground">
-          The bucket belongs to a different sales order or cabinet. Clear it before loading this material list?
+          Your list is for a different order number or cabinet. Clear it before loading this material list?
         </p>
         <div className="flex justify-end gap-3">
           <Button variant="outline" onClick={() => setConfirmClear(false)}>Cancel</Button>

@@ -9,7 +9,8 @@ import { useAuthStore } from './store/authStore'
 import useChecklistStore from './store/checklistStore'
 import { useDashboardStore } from './store/dashboardStore'
 import { useVerificationStore } from './store/verificationStore'
-import { startOutboxSync } from '@utils/outbox'
+import { startOutboxSync, setOutboxUser, flushAndRefresh } from '@utils/outbox'
+import { wipeLocalUserData } from '@utils/localData'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +27,24 @@ const queryClient = new QueryClient({
   },
 });
 
+// Phone data (unsent check-ins, drafts, material lists) belongs to one person. An expired
+// session keeps it for the same person to sign back in; a different person starts clean.
+// Logout wipes it explicitly (see useAuth).
+const LAST_USER = 'last-user-id';
+let userChange = Promise.resolve();
+const onUserChange = (id, previousId) => {
+  setOutboxUser(null);
+  if (id == null) return;
+  userChange = userChange.then(async () => {
+    let last = null;
+    try { last = localStorage.getItem(LAST_USER); } catch { /* private mode */ }
+    if ((last && last !== String(id)) || (previousId != null && previousId !== id)) await wipeLocalUserData();
+    try { localStorage.setItem(LAST_USER, String(id)); } catch { /* private mode */ }
+    setOutboxUser(id);
+    flushAndRefresh(queryClient);
+  });
+};
+
 // Clear every account's data on expiry, logout, or account switch.
 useAuthStore.subscribe((state, previous) => {
   if (state.user?.id !== previous.user?.id) {
@@ -33,6 +52,7 @@ useAuthStore.subscribe((state, previous) => {
     useChecklistStore.getState().resetStore();
     useDashboardStore.getState().resetDashboard();
     useVerificationStore.getState().resetVerification();
+    onUserChange(state.user?.id, previous.user?.id);
   }
 });
 

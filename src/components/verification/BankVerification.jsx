@@ -4,7 +4,7 @@ import { validators } from '@utils/validators';
 import { formatters } from '@utils/formatters';
 import { useToast } from '@hooks/useToast';
 import { CheckCircle2, Lock } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@components/ui/card';
+import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
@@ -80,8 +80,8 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
 
   if (!canProceed) {
     return (
-      <Card className="border-border/80 opacity-80 bg-secondary/10">
-        <CardContent className="pt-8 pb-8 text-center flex flex-col items-center">
+      <Card padding="p-6">
+        <div className="pt-8 pb-8 text-center flex flex-col items-center">
           <div className="h-16 w-16 rounded-full bg-secondary flex items-center justify-center mb-4">
             <Lock className="h-8 w-8 text-muted-foreground" />
           </div>
@@ -89,25 +89,25 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
           <p className="text-muted-foreground border border-transparent">
             Please verify your PAN first to unlock bank verification.
           </p>
-        </CardContent>
+        </div>
       </Card>
     );
   }
 
   if (isBankVerified) {
     return (
-      <Card className="border-border/80">
-        <CardContent className="pt-8 pb-8 text-center flex flex-col items-center">
+      <Card padding="p-6">
+        <div className="pt-8 pb-8 text-center flex flex-col items-center">
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-success" />
           <h3 className="text-xl font-semibold text-foreground mb-2">Bank Details Verified</h3>
           <p className="text-muted-foreground">Your bank information has been securely saved.</p>
-        </CardContent>
+        </div>
       </Card>
     );
   }
 
   return (
-    <Card className="border-border/80 transition-all">
+    <Card title="Your bank account" padding="p-6">
       <KYCConsentModal
         open={showConsent}
         type="bank"
@@ -117,17 +117,12 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
         }}
         onDecline={() => setShowConsent(false)}
       />
-      <CardHeader>
-        <CardTitle className="text-xl">Bank Details Verification</CardTitle>
-        <CardDescription>
-          Add your bank account details to receive payments. Your information is securely encrypted.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <p className="mb-6 text-base text-muted-foreground">Add your bank account details to receive payments. Your information is securely encrypted.</p>
+        <div>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="accountNumber">Account Number</Label>
+              <Label className="text-base" htmlFor="accountNumber">Your bank account number</Label>
               <Input
                 id="accountNumber"
                 name="accountNumber"
@@ -138,14 +133,14 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
                 value={formData.accountNumber}
                 onChange={handleChange}
                 required
-                className={errors.accountNumber ? 'border-destructive focus-visible:ring-destructive' : ''}
+                className={`h-12 text-base md:text-base ${errors.accountNumber ? 'border-destructive focus-visible:ring-destructive' : ''}`}
               />
-              {errors.accountNumber && <p className="text-xs text-destructive mt-1">{errors.accountNumber}</p>}
-              {!errors.accountNumber && <p className="text-xs text-muted-foreground mt-1">9-18 digit account number</p>}
+              {errors.accountNumber && <p className="text-base text-destructive mt-1">{errors.accountNumber}</p>}
+              {!errors.accountNumber && <p className="text-base text-muted-foreground mt-1">The 9 to 18 digit number on your passbook or cheque book.</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="ifsc">IFSC Code</Label>
+              <Label className="text-base" htmlFor="ifsc">Your bank's branch code (IFSC)</Label>
               <Input
                 id="ifsc"
                 name="ifsc"
@@ -158,16 +153,16 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
                 autoCorrect="off"
                 spellCheck={false}
                 required
-                className={errors.ifsc ? 'border-destructive focus-visible:ring-destructive' : ''}
+                className={`h-12 text-base md:text-base ${errors.ifsc ? 'border-destructive focus-visible:ring-destructive' : ''}`}
               />
-              {errors.ifsc && <p className="text-xs text-destructive mt-1">{errors.ifsc}</p>}
-              {!errors.ifsc && <p className="text-xs text-muted-foreground mt-1">11-character IFSC code (e.g., ABCD0123456)</p>}
+              {errors.ifsc && <p className="text-base text-destructive mt-1">{errors.ifsc}</p>}
+              {!errors.ifsc && <p className="text-base text-muted-foreground mt-1">The 11 letters and numbers on your passbook, like ABCD0123456.</p>}
             </div>
           </div>
 
           <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
-            <p className="text-xs text-primary font-medium">
-              Note: IFSC code will be automatically converted to uppercase format.
+            <p className="text-base text-primary font-medium">
+              Capital letters are filled in for you.
             </p>
           </div>
 
@@ -178,7 +173,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
               size="lg"
               disabled={loading}
             >
-              {loading ? "Verifying..." : "Verify Bank Details"}
+              {loading ? "Checking…" : "Check bank account"}
             </Button>
           ) : (
             <Button
@@ -191,7 +186,7 @@ const BankVerification = ({ onSuccess, isBankVerified, canProceed }) => {
             </Button>
           )}
         </form>
-      </CardContent>
+      </div>
     </Card>
   );
 };

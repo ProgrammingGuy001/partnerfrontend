@@ -2717,6 +2717,10 @@ export type SiteRequisiteResponse = {
  */
 export type SiteRequisiteSubmit = {
     /**
+     * Client Request Id
+     */
+    client_request_id?: string | null;
+    /**
      * Sales Order
      */
     sales_order: string;

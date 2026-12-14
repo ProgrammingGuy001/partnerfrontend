@@ -43,19 +43,3 @@ export const ALLOWED_FILE_TYPES = [
   'application/pdf',
 ];
 
-// Local Storage Keys
-export const STORAGE_KEYS = {
-  AUTH_TOKEN: 'auth_token',
-  USER_DATA: 'user_data',
-  PHONE_NUMBER: 'phone_number',
-};
-
-// Routes
-export const ROUTES = {
-  REGISTER: '/register',
-  LOGIN: '/login',
-  VERIFY_OTP: '/verify-otp',
-  VERIFICATION: '/verification',
-  DASHBOARD: '/dashboard',
-  JOB_DETAIL: '/dashboard/jobs/:id',
-};

@@ -37,4 +37,22 @@ export const rosterStatusLabel = (entry) =>
     ? 'Paused'
     : ROSTER_STATUS_LABEL[entry.status] || entry.status;
 
-export const statusLabel = (status) => (status || '').replaceAll('_', ' ');
+// Friendly words for raw job and order states; anything unknown is spaced out, never shown with underscores.
+const STATE_WORDS = {
+  created: 'Not started',
+  pending_approval: 'Waiting for approval',
+  creation_rejected: 'Rejected',
+  in_progress: 'Working',
+  paused: 'Paused',
+  completed: 'Done',
+  pending: 'Waiting',
+  approved: 'Approved',
+  rejected: 'Rejected',
+};
+export const statusLabel = (status) => {
+  const key = String(status || '');
+  if (STATE_WORDS[key]) return STATE_WORDS[key];
+  const words = key.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+export const jobStatusText = statusLabel;

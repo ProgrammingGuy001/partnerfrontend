@@ -1,5 +1,6 @@
 import { useAuthStore } from '@store/authStore';
 import { isAccountReady } from '@utils/account';
+import { wipeLocalUserData } from '@utils/localData';
 import { authApi } from '@api/authApi';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -63,20 +64,23 @@ export const useAuth = () => {
 
       toast.success('Login successful!');
 
-      navigate(isAccountReady(verifiedUser) ? '/dashboard' : '/verification', { replace: true });
+      let returnTo = null;
+      try { returnTo = sessionStorage.getItem('return-to'); sessionStorage.removeItem('return-to'); } catch { /* private mode */ }
+      const safe = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !/^\/(login|register|verify-otp)/.test(returnTo);
+      navigate(isAccountReady(verifiedUser) ? (safe ? returnTo : '/dashboard') : '/verification', { replace: true });
 
       return { success: true, data: response };
     } catch (error) {
       const message = getApiErrorMessage(error);
       toast.error(message);
-      return { success: false, error: message, fieldErrors: getApiFieldErrors(error) };
+      return { success: false, error: message, status: error?.status, fieldErrors: getApiFieldErrors(error) };
     }
   }, [phoneNumber, setUser, navigate]);
 
   const resendOtp = async () => {
     try {
       const response = await authApi.resendOtp(phoneNumber);
-      toast.success('OTP resent successfully!');
+      toast.success('We sent a new code.');
       return { success: true, data: response };
     } catch (error) {
       const message = getApiErrorMessage(error);
@@ -85,15 +89,16 @@ export const useAuth = () => {
     }
   };
 
+  // Local state goes first, so logging out works with no signal. The server call is best effort.
   const logout = async () => {
-    try {
-      await authApi.logout();
-      clearAuth();
-      toast.success('Logged out successfully');
-      navigate('/login');
-    } catch {
-      toast.error('Could not sign out. Check your connection and try again.');
-    }
+    const request = authApi.logout().catch(() => {});
+    clearAuth();
+    setPhoneNumber(null);
+    try { sessionStorage.removeItem('return-to'); localStorage.removeItem('last-user-id'); } catch { /* private mode */ }
+    await wipeLocalUserData();
+    toast.success('You are logged out.');
+    navigate('/login');
+    await request;
   };
 
   return {

@@ -6,6 +6,7 @@ import Button from '@components/common/Button';
 import Card from '@components/common/Card';
 import Modal from '@components/common/Modal';
 import StatusBadge from '@components/common/StatusBadge';
+import Message from '@components/common/Message';
 import { Skeleton } from '@components/ui/skeleton';
 import { grnApi } from '../../api/grnApi';
 import { getApiErrorMessage } from '../../api/apiErrors';
@@ -13,10 +14,6 @@ import { add as queueEntry, isNetworkFailure } from '@utils/outbox';
 import { useOutbox } from '@hooks/useOutbox';
 
 const KEY = ['grn', 'assigned'];
-
-const Message = ({ tone = 'destructive', children }) => (
-  <p role="alert" className={`rounded-lg border p-3 text-base ${tone === 'destructive' ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-warning/30 bg-warning/10 text-warning'}`}>{children}</p>
-);
 
 const receivedMapFor = (grn) => Object.fromEntries((grn.packages || []).map((p) => [p.id, p.is_received]));
 
@@ -62,27 +59,27 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
 
   return (
     <>
-      <Card title="Site GRN" headerRight={<StatusBadge tone={submitted ? (grn.has_missing ? 'danger' : 'success') : 'warning'}>{submitted ? 'Submitted' : 'Pending'}</StatusBadge>} padding="p-5">
+      <Card title="Materials received" headerRight={<StatusBadge tone={submitted ? (grn.has_missing ? 'danger' : 'success') : 'warning'}>{submitted ? 'Sent' : 'Waiting'}</StatusBadge>} padding="p-5">
         <div className="space-y-4">
           <p className="text-base text-muted-foreground">{subtitle}</p>
           {submitted && (
             <Message tone={grn.has_missing ? 'destructive' : 'warning'}>
-              {grn.has_missing ? 'Submitted with missing packages' : 'All packages received'}
+              {grn.has_missing ? 'Sent with missing items' : 'All packages received'}
               {grn.submitted_at ? ` (${new Date(grn.submitted_at).toLocaleString()})` : ''}
             </Message>
           )}
-          {grn.odoo_sync_error && <Message>Odoo sync failed. {grn.odoo_sync_error}</Message>}
-          {refreshError && <Message tone="warning">Showing saved GRN details. {refreshError}</Message>}
-          {submit.isError && <Message>GRN not submitted. {getApiErrorMessage(submit.error)}</Message>}
+          {grn.odoo_sync_error && <Message>The office system did not update. {grn.odoo_sync_error}</Message>}
+          {refreshError && <Message tone="warning">Showing saved details. {refreshError}</Message>}
+          {submit.isError && <Message>Not sent. {getApiErrorMessage(submit.error)}</Message>}
           {queued && !submitted && (
             <div className="space-y-3">
-              <Message tone="warning">This GRN is saved on this phone. It will be sent when the internet is back.</Message>
+              <Message tone="warning">This is saved on this phone. It will be sent when the internet is back.</Message>
               <Button variant="outline" fullWidth loading={flushing} loadingLabel="Sending…" onClick={sendNow}>Send now</Button>
             </div>
           )}
           {refused && (
             <div className="space-y-3">
-              <Message><span>A saved GRN was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></Message>
+              <Message><span>A saved materials-received form was refused and removed.</span> <span>{outbox.lastRejected.map((item) => item.message).join(' ')}</span></Message>
               <Button variant="outline" fullWidth onClick={outbox.dismissRejected}>Dismiss</Button>
             </div>
           )}
@@ -97,7 +94,7 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
             </div>
           </div>
 
-          {packages.length === 0 && <p className="text-base text-muted-foreground">This GRN has no packages.</p>}
+          {packages.length === 0 && <p className="text-base text-muted-foreground">This delivery has no packages.</p>}
           <div className="space-y-2">
             {packages.map((pkg) => {
               const on = received[pkg.id] ?? false;
@@ -122,23 +119,23 @@ const GrnDetail = ({ grn, refreshError, onSubmitted }) => {
           </div>
 
           {!locked && packages.length > 0 && (
-            <Button fullWidth size="lg" onClick={() => setConfirming(true)}>Submit GRN</Button>
+            <Button fullWidth size="lg" onClick={() => setConfirming(true)}>Send materials received</Button>
           )}
         </div>
       </Card>
 
-      <Modal isOpen={confirming} onClose={() => setConfirming(false)} title={missing > 0 ? 'Missing Packages' : 'Submit GRN'} size="sm">
+      <Modal isOpen={confirming} onClose={() => setConfirming(false)} title={missing > 0 ? 'Missing items' : 'Send materials received'} size="sm">
         <p className="text-base text-muted-foreground">
           {missing > 0
             ? missing === 1
-              ? '1 package not marked as received. Submitting will alert your supervisor. Submit anyway?'
-              : `${missing} packages not marked as received. Submitting will alert your supervisor. Submit anyway?`
-            : 'All packages marked as received. Submit now?'}
+              ? '1 package is not marked as received. Your supervisor will be told. Send anyway?'
+              : `${missing} packages are not marked as received. Your supervisor will be told. Send anyway?`
+            : 'All packages are marked as received. Send now?'}
         </p>
         <div className="mt-4 flex gap-3">
-          <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)} disabled={submit.isPending}>Go Back</Button>
-          <Button variant={missing > 0 ? 'danger' : 'primary'} className="flex-1" loading={submit.isPending} loadingLabel="Submitting…" onClick={() => submit.mutate()}>
-            {missing > 0 ? 'Submit Anyway' : 'Submit'}
+          <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)} disabled={submit.isPending}>Go back</Button>
+          <Button variant={missing > 0 ? 'danger' : 'primary'} className="flex-1" loading={submit.isPending} loadingLabel="Sending…" onClick={() => submit.mutate()}>
+            {missing > 0 ? 'Send anyway' : 'Send'}
           </Button>
         </div>
       </Modal>
@@ -165,7 +162,7 @@ const SiteGRNPage = () => {
   let body;
   if (isLoading) {
     body = (
-      <div className="space-y-3" aria-busy="true" aria-label="Loading GRN">
+      <div className="space-y-3" aria-busy="true" aria-label="Loading">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
@@ -177,12 +174,12 @@ const SiteGRNPage = () => {
     body = notAssigned ? (
       <div className="space-y-3 text-center">
         <PackageOpen className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
-        <p className="text-lg font-semibold">No GRN available</p>
-        <p className="text-base text-muted-foreground">No pending GRN is assigned to you.</p>
+        <p className="text-lg font-semibold">Nothing to check yet</p>
+        <p className="text-base text-muted-foreground">No delivery is waiting for you.</p>
       </div>
     ) : (
       <div className="space-y-3">
-        <Message>Couldn't load GRNs. {getApiErrorMessage(error)}</Message>
+        <Message>Could not load your deliveries. {getApiErrorMessage(error)}</Message>
         <Button variant="outline" fullWidth loading={isFetching} onClick={() => refetch()}>Try again</Button>
       </div>
     );
@@ -190,14 +187,14 @@ const SiteGRNPage = () => {
     body = (
       <div className="space-y-3 text-center">
         <PackageOpen className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
-        <p className="text-lg font-semibold">No GRN available</p>
-        <p className="text-base text-muted-foreground">No pending GRN is assigned to you.</p>
+        <p className="text-lg font-semibold">Nothing to check yet</p>
+        <p className="text-base text-muted-foreground">No delivery is waiting for you.</p>
       </div>
     );
   } else if (!grn) {
     body = (
       <div className="space-y-2">
-        {isError && <Message tone="warning">Showing saved GRN details. {getApiErrorMessage(error)}</Message>}
+        {isError && <Message tone="warning">Showing saved details. {getApiErrorMessage(error)}</Message>}
         {grns.map((item) => (
           <Button key={item.id} variant="outline" fullWidth onClick={() => setPickedId(item.id)} className="h-auto min-h-11 justify-between gap-3 py-3 text-left">
             <span className="min-w-0 flex-1">
@@ -216,7 +213,7 @@ const SiteGRNPage = () => {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       {grn && grns.length > 1 && (
-        <Button variant="ghost" onClick={() => setPickedId(null)}><ChevronLeft className="size-4" aria-hidden="true" />All GRNs</Button>
+        <Button variant="ghost" onClick={() => setPickedId(null)}><ChevronLeft className="size-4" aria-hidden="true" />All deliveries</Button>
       )}
       {grn && !isLoading ? (
         <GrnDetail key={grn.id} grn={grn} refreshError={isError ? getApiErrorMessage(error) : ''} onSubmitted={onSubmitted} />

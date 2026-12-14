@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '@store/authStore';
+import { isAccountReady } from '@utils/account';
 import LoadingSpinner from '@components/common/LoadingSpinner';
 
 /**
@@ -15,17 +16,9 @@ function PublicRoute() {
   if (!isAuthResolved) return <LoadingSpinner message="Checking your session…" />;
 
   if (isAuthenticated && user) {
-    // Check if user is fully verified
-    const isFullyVerified = 
-      user.is_verified === true &&
-      user.is_pan_verified === true &&
-      user.is_bank_details_verified === true &&
-      user.is_id_verified === true;
-    
-    if (!isFullyVerified) {
-      return <Navigate to="/verification" replace />;
-    }
-    
+    // Only the identity check gates the app; PAN and bank come later.
+    if (!isAccountReady(user)) return <Navigate to="/verification" replace />;
+
     return <Navigate to="/dashboard" replace />;
   }
 

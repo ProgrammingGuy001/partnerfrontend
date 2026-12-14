@@ -9,9 +9,16 @@ const clearLegacyStorage = () => {
   } catch { /* Storage can be unavailable in private browsing. */ }
 };
 
+// The number being signed in survives a reload on the code screen; sessionStorage dies with the tab.
+const PHONE_KEY = 'otp-phone';
+const readPhone = () => { try { return sessionStorage.getItem(PHONE_KEY); } catch { return null; } };
+const writePhone = (value) => {
+  try { if (value) sessionStorage.setItem(PHONE_KEY, value); else sessionStorage.removeItem(PHONE_KEY); } catch { /* private mode */ }
+};
+
 export const useAuthStore = create((set) => ({
   user: null,
-  phoneNumber: null,
+  phoneNumber: readPhone(),
   isAuthenticated: false,
   isAuthResolved: false,
 
@@ -24,13 +31,15 @@ export const useAuthStore = create((set) => ({
     delete profile.access_token;
     delete profile.refresh_token;
     delete profile.token_type;
-    set({ user: profile, isAuthenticated: true, isAuthResolved: true });
+    writePhone(null);
+    set({ user: profile, isAuthenticated: true, isAuthResolved: true, phoneNumber: null });
   },
 
-  setPhoneNumber: (phoneNumber) => set({ phoneNumber }),
+  setPhoneNumber: (phoneNumber) => { writePhone(phoneNumber); set({ phoneNumber }); },
 
   clearAuth: () => {
     clearLegacyStorage();
-    set({ user: null, phoneNumber: null, isAuthenticated: false, isAuthResolved: true });
+    // The phone stays: the first /me check on a reload of the code screen also lands here.
+    set({ user: null, isAuthenticated: false, isAuthResolved: true });
   },
 }));

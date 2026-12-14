@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Menu, LogOut, Languages } from 'lucide-react';
 import { useUIStore } from '@store/uiStore';
 import { useAuthStore } from '@store/authStore';
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@components/ui/dropdown-menu';
 import Modal from '@components/common/Modal';
+import { list as listOutbox } from '@utils/outbox';
 import { chosenLang, switchLanguage } from '@/lib/i18n';
 
 const Header = () => {
@@ -22,6 +23,12 @@ const Header = () => {
   const user = useAuthStore((state) => state.user);
   const { logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [unsent, setUnsent] = useState(0);
+
+  // Logging out wipes what is saved on this phone, so say so if something is still waiting to be sent.
+  useEffect(() => {
+    if (showLogoutModal) listOutbox().then((all) => setUnsent(all.length), () => setUnsent(0));
+  }, [showLogoutModal]);
 
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim();
   const fallbackName = user?.name || user?.email || formatters.phone(user?.phone_number) || 'User';
@@ -111,6 +118,11 @@ const Header = () => {
           <p className="text-muted-foreground mb-6">
             Do you want to log out?
           </p>
+          {unsent > 0 && (
+            <p role="alert" className="mb-6 rounded-lg border border-warning/30 bg-warning/10 p-3 text-base font-semibold text-foreground">
+              {unsent === 1 ? '1 item is saved on this phone and not sent yet. If you log out now, it is lost.' : `${unsent} items are saved on this phone and not sent yet. If you log out now, they are lost.`}
+            </p>
+          )}
           <div className="flex gap-3 justify-center">
             <Button
               variant="outline"

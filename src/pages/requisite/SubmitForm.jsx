@@ -22,7 +22,7 @@ const Detail = ({ label, value }) => (
 // Project context plus the fields that turn a bucket into a submitted requisite.
 // SO details are re-fetched from Odoo before submitting.
 const SubmitForm = ({ onSubmitted }) => {
-  const { bucket, salesOrder, cabinetPosition, soDetails, setSODetails, clearBucket } = useRequisiteStore();
+  const { bucket, salesOrder, cabinetPosition, soDetails, setSODetails, clearBucket, ensureRequestId } = useRequisiteStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -40,8 +40,8 @@ const SubmitForm = ({ onSubmitted }) => {
   }, [lookup.data, setSODetails]);
 
   const submit = async () => {
-    if (!bucket.length) return setError('Bucket is empty. Please add items before submitting.');
-    if (!salesOrder || !cabinetPosition) return setError('Sales order and cabinet position are required.');
+    if (!bucket.length) return setError('Your list is empty. Add items before sending.');
+    if (!salesOrder || !cabinetPosition) return setError('Order number and cabinet position are required.');
     setLoading(true);
     setError('');
     setFieldErrors({});
@@ -51,6 +51,7 @@ const SubmitForm = ({ onSubmitted }) => {
       expected_delivery: expectedDelivery || null,
       do_number: doNumber.trim() || null,
       items: bucket,
+      client_request_id: ensureRequestId(),
     };
     // No signal: keep the request on the phone; it is sent (and checked by the server) later.
     const queue = async () => {
@@ -63,7 +64,7 @@ const SubmitForm = ({ onSubmitted }) => {
       // Offline, the SO details already on screen are enough to save the request for later.
       if (!details && isNetworkFailure(lookupError) && soDetails) return await queue();
       if (!details) {
-        setError('Sales order details must be fetched from Odoo before submitting the site requisite.');
+        setError('Order details are not loaded yet. Check your internet and try again.');
         return;
       }
       try {
@@ -89,18 +90,18 @@ const SubmitForm = ({ onSubmitted }) => {
       <Card title="Project context" padding="space-y-5 p-4">
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Sales-order details from Odoo, refreshed before submission.</p>
+            <p className="text-sm text-muted-foreground">Order details, refreshed before you send.</p>
             {soDetails && !lookup.isError ? <StatusBadge tone="success">Synced</StatusBadge> : null}
           </div>
           {lookup.isError ? (
-            <Notice tone="warning" title="SO details not available yet" onRetry={() => lookup.refetch()} retrying={lookup.isFetching}>
+            <Notice tone="warning" title="Order details not available yet" onRetry={() => lookup.refetch()} retrying={lookup.isFetching}>
               {getApiErrorMessage(lookup.error)}
             </Notice>
           ) : soDetails ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <Detail label="Customer" value={soDetails.customer_name} />
               <Detail label="Project" value={soDetails.project_name} />
-              <Detail label="SO POC" value={soDetails.client_order_ref} />
+              <Detail label="Contact person" value={soDetails.client_order_ref} />
               <Detail label="Order status" value={formatOrderState(soDetails.order_state)} />
               <Detail label="Delivery address" value={addressOf(soDetails)} />
             </div>
@@ -114,7 +115,7 @@ const SubmitForm = ({ onSubmitted }) => {
         </div>
 
         <div className="space-y-4">
-          <Field label="Sales order" error={fieldErrors.sales_order}>
+          <Field label="Order number" error={fieldErrors.sales_order}>
             <Input value={salesOrder} readOnly />
           </Field>
           <Field label="Cabinet position" error={fieldErrors.cabinet_position}>
@@ -128,8 +129,8 @@ const SubmitForm = ({ onSubmitted }) => {
           </Field>
         </div>
 
-        <Button fullWidth className="h-12" loading={loading} loadingLabel="Submitting…" disabled={!bucket.length || !soDetails} onClick={submit}>
-          Confirm &amp; Submit
+        <Button fullWidth className="h-12" loading={loading} loadingLabel="Sending…" disabled={!bucket.length || !soDetails} onClick={submit}>
+          Confirm and send
         </Button>
       </Card>
     </div>

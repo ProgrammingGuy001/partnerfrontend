@@ -15,23 +15,17 @@ const getCsrfToken = () => {
   return null;
 };
 
+// Plain sentences only. A validation list names fields ("body.photo: ...") that mean nothing to an installer.
+const SIMPLE_FALLBACK = 'Something went wrong. Try again.';
 const formatValidationErrors = (detail) => {
   if (!Array.isArray(detail)) return null;
-  const lines = detail
-    .map((item) => {
-      if (typeof item === 'string') return item;
-      if (!item || typeof item !== 'object') return null;
-      const field = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
-      const msg = item.msg || 'Invalid input';
-      return field ? `${field}: ${msg}` : msg;
-    })
-    .filter(Boolean);
-  return lines.length ? lines.join(', ') : null;
+  const lines = detail.filter((item) => typeof item === 'string');
+  return lines.length ? lines.join(' ') : SIMPLE_FALLBACK;
 };
 
 const getErrorMessage = (data) => {
-  if (!data) return 'An error occurred';
-  if (typeof data === 'string') return data;
+  if (!data) return SIMPLE_FALLBACK;
+  if (typeof data === 'string') return data.length < 200 && !/<\w+/.test(data) ? data : SIMPLE_FALLBACK;
 
   if (data.detail !== undefined) {
     if (typeof data.detail === 'string') return data.detail;
@@ -45,7 +39,7 @@ const getErrorMessage = (data) => {
   if (typeof data.message === 'string') return data.message;
   if (typeof data.error === 'string') return data.error;
 
-  return 'An error occurred';
+  return SIMPLE_FALLBACK;
 };
 
 const DEFAULT_TIMEOUT = 30000;
@@ -134,7 +128,7 @@ apiClient.interceptors.response.use(
         ? 'Connection lost. Check whether your changes were saved before submitting again.'
         : 'Could not connect. Please check your internet connection and try again.' });
     } else {
-      return Promise.reject({ message: error.message || 'An unexpected error occurred' });
+      return Promise.reject({ message: SIMPLE_FALLBACK });
     }
   }
 );

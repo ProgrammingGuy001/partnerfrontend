@@ -43,7 +43,7 @@ export const dashboardApi = {
 
   startJob: (jobId, notes) => generated.startJob(jobId, { notes }),
 
-  recordAttendance: async ({ jobId, rosterEntryId, latitude, longitude, manualLocation, photoFile, attendanceType, reportFile, reportData, progressPhotos = [], sundayReason, notes }) => {
+  recordAttendance: async ({ jobId, rosterEntryId, latitude, longitude, manualLocation, photoFile, attendanceType, reportFile, reportData, progressPhotos = [], notes }) => {
     return generated.recordAttendance({
       job_id: jobId || null,
       roster_entry_id: rosterEntryId || null,
@@ -55,7 +55,6 @@ export const dashboardApi = {
       report_file: reportFile || null,
       report_data: reportData ? JSON.stringify(reportData) : null,
       progress_photos: progressPhotos,
-      sunday_reason: sundayReason || null,
       notes: notes?.trim() || null,
     });
   },
@@ -77,8 +76,4 @@ export const dashboardApi = {
     link.click();
     setTimeout(() => globalThis.URL.revokeObjectURL(url), 10000);
   },
-
-  getSundayRequests: generated.getSundayRequests,
-
-  createSundayRequest: ({ requestDate, reason }) => generated.createSundayRequest(requestDate, reason),
 };

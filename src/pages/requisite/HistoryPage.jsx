@@ -30,7 +30,7 @@ const HistoryRow = ({ item, busy, onAction }) => {
     ['Customer', item.customer_name],
     ['Project', item.project_name],
     ['Cabinet', item.cabinet_position],
-    ['SO POC', item.so_poc],
+    ['Contact person', item.so_poc],
     ['SO Status', item.so_status],
     ['Expected Delivery', formatters.date(item.expected_delivery)],
     ['DO Number', item.do_number],
@@ -44,7 +44,7 @@ const HistoryRow = ({ item, busy, onAction }) => {
         <div className="min-w-0 space-y-0.5">
           <p className="text-base font-semibold">{name}</p>
           {name !== item.sales_order ? <p className="text-sm text-muted-foreground">SO: {item.sales_order}</p> : null}
-          <p className="text-sm text-muted-foreground">POC: {item.sr_poc || 'N/A'} · Items: {item.site_requisites?.length || 0}</p>
+          <p className="text-sm text-muted-foreground">Contact: {item.sr_poc || 'N/A'} · Items: {item.site_requisites?.length || 0}</p>
           <p className="text-sm text-muted-foreground">Added: {formatters.dateTime(item.created_date) || 'N/A'}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -86,7 +86,7 @@ const HistoryRow = ({ item, busy, onAction }) => {
               </div>
             ))}
           </dl>
-          <h3 className="text-sm font-semibold uppercase text-muted-foreground">Requisite Items</h3>
+          <h3 className="text-sm font-semibold uppercase text-muted-foreground">Items ordered</h3>
           {item.site_requisites?.length ? item.site_requisites.map((req, i) => (
             <div key={req.id || `${req.product_name}-${i}`} className="space-y-1 rounded-md border p-3">
               <p className="text-sm font-semibold">{i + 1}. {req.product_name}</p>
@@ -145,7 +145,7 @@ const HistoryPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="History" subtitle="Submitted site requisites" back={{ to: '/requisite', label: 'Back to materials' }} />
+      <PageHeader title="History" subtitle="Orders you sent" back={{ to: '/requisite', label: 'Back to materials' }} />
 
       {/* Requests saved offline are not in the server's history until they are sent. */}
       {outbox.pending > 0 && (
@@ -169,7 +169,7 @@ const HistoryPage = () => {
       )}
 
       <Card padding="space-y-4 p-4">
-        <Input type="search" aria-label="Search requisite history" placeholder="RO, SO or POC Name" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <Input type="search" aria-label="Search your orders" placeholder="Order number or contact name" value={term} onChange={(e) => setTerm(e.target.value)} />
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
             <Button key={f.value} size="sm" variant={status === f.value ? 'primary' : 'outline'} aria-pressed={status === f.value} onClick={() => setStatus(f.value)}>{f.label}</Button>
@@ -199,7 +199,7 @@ const HistoryPage = () => {
       ) : !error ? (
         <EmptyBlock
           title={filtering ? 'No results found' : 'No history yet'}
-          subtitle={filtering ? 'Try adjusting your search or filters.' : 'Your submitted requisites will appear here.'}
+          subtitle={filtering ? 'Try adjusting your search or filters.' : 'Orders you send will appear here.'}
         />
       ) : null}
     </div>

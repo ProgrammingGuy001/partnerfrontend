@@ -13,10 +13,10 @@ const SuccessPanel = ({ queued = false }) => {
       <p className="text-base text-muted-foreground">
         {queued
           ? 'Your material request is saved on this phone. It will be sent when the internet is back, then it shows in history.'
-          : 'Your site requisite request has been successfully created and saved to history.'}
+          : 'Your order was sent and saved in your history.'}
       </p>
       <div className="space-y-3">
-        <Button fullWidth className="h-12" onClick={() => navigate('/requisite/history')}>View Requisite History</Button>
+        <Button fullWidth className="h-12" onClick={() => navigate('/requisite/history')}>See your orders</Button>
         <Button fullWidth variant="ghost" className="h-12" onClick={() => navigate('/requisite')}>Create New Request</Button>
       </div>
     </Card>

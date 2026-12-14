@@ -7,7 +7,7 @@ const AttendancePage = () => {
   const [params] = useSearchParams();
 
   return (
-    <DailyAttendance key={params.toString()} initialRosterEntryId={params.get('entry') || ''} initialJobId={params.get('job') || ''} />
+    <DailyAttendance key={params.toString()} initialRosterEntryId={params.get('entry') || ''} initialJobId={params.get('job') || ''} addReport={params.get('report') === '1'} />
   );
 };
 

@@ -70,5 +70,7 @@ export const useRoster = (dateFrom, dateTo = dateFrom) => useQuery({
     queryKey: ['partner-roster', dateFrom, dateTo],
     queryFn: () => getRoster({ date_from: dateFrom, date_to: dateTo }),
     enabled: !!dateFrom,
-    staleTime: 60 * 1000,
+    // The supervisor can start or pause a job any minute: look again whenever a screen opens.
+    staleTime: 15 * 1000,
+    refetchOnMount: 'always',
 });

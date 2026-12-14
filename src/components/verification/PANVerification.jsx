@@ -4,7 +4,7 @@ import { validators } from '@utils/validators';
 import { formatters } from '@utils/formatters';
 import { useToast } from '@hooks/useToast';
 import { CheckCircle2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@components/ui/card';
+import Card from '@components/common/Card';
 import Button from '@components/common/Button';
 import { Input } from '@components/ui/input';
 import { Label } from '@components/ui/label';
@@ -51,18 +51,18 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
 
   if (isPanVerified) {
     return (
-      <Card className="border-border/80">
-        <CardContent className="pt-8 pb-8 text-center">
+      <Card padding="p-6">
+        <div className="pt-8 pb-8 text-center">
           <CheckCircle2 className="mx-auto mb-4 h-16 w-16 text-success" />
           <h3 className="text-xl font-semibold text-foreground mb-2">PAN Verified Successfully</h3>
           <p className="text-muted-foreground">Your PAN has been verified. Proceed to the next step.</p>
-        </CardContent>
+        </div>
       </Card>
     );
   }
 
   return (
-    <Card className="border-border/80 transition-all">
+    <Card title="Your PAN card" padding="p-6">
       <KYCConsentModal
         open={showConsent}
         type="pan"
@@ -72,16 +72,11 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
         }}
         onDecline={() => setShowConsent(false)}
       />
-      <CardHeader>
-        <CardTitle className="text-xl">PAN Verification</CardTitle>
-        <CardDescription>
-          Please enter your PAN number to verify your identity. Make sure it matches your official documents.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <p className="mb-6 text-base text-muted-foreground">Please enter your PAN number to verify your identity. Make sure it matches your official documents.</p>
+        <div>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="pan">PAN Number</Label>
+            <Label className="text-base" htmlFor="pan">Your PAN card number</Label>
             <Input
               id="pan"
               name="pan"
@@ -94,15 +89,15 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
               autoCorrect="off"
               spellCheck={false}
               required
-              className={error ? 'border-destructive focus-visible:ring-destructive' : ''}
+              className={`h-12 text-base md:text-base ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
             />
-            {error && <p className="text-xs text-destructive mt-1">{error}</p>}
-            {!error && <p className="text-xs text-muted-foreground mt-1">Enter 10-character PAN (e.g., ABCDE1234F)</p>}
+            {error && <p className="text-base text-destructive mt-1">{error}</p>}
+            {!error && <p className="text-base text-muted-foreground mt-1">Enter the 10 letters and numbers on your PAN card, like ABCDE1234F.</p>}
           </div>
 
           <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
-            <p className="text-xs text-primary font-medium">
-              Note: Your PAN will be automatically converted to uppercase format.
+            <p className="text-base text-primary font-medium">
+              Capital letters are filled in for you.
             </p>
           </div>
 
@@ -113,7 +108,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
               size="lg"
               disabled={loading || pan.length !== 10}
             >
-              {loading ? "Verifying..." : "Verify PAN"}
+              {loading ? "Checking…" : "Check PAN card"}
             </Button>
           ) : (
             <Button
@@ -127,7 +122,7 @@ const PANVerification = ({ onSuccess, isPanVerified }) => {
             </Button>
           )}
         </form>
-      </CardContent>
+      </div>
     </Card>
   );
 };

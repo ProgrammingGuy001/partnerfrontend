@@ -6,7 +6,10 @@ import Card from '@components/common/Card';
 import JobDetails, { JobContact } from '@components/dashboard/JobDetails';
 import CallSupervisorButton from '@components/dashboard/CallSupervisorButton';
 import { useJobDetail, useRoster } from '@hooks/useQueryHooks';
-import { collapseRosterVisits, pickVisit } from '@utils/attendanceFlow';
+import { attendanceLink, collapseRosterVisits, pickVisit } from '@utils/attendanceFlow';
+import { todayIST } from '@utils/istDate';
+import BlockedCheckIn from '@components/dashboard/BlockedCheckIn';
+import { blockedBadge, isBlockedToday } from '@utils/blockedCheckIn';
 import { useToast } from '@hooks/useToast';
 import { JOB_STATUS_TONE } from '@utils/status';
 import StatusBadge from '@components/common/StatusBadge';
@@ -15,17 +18,12 @@ import { ArrowLeft } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/apiErrors';
 import { JOB_STATUS_LABELS } from '@utils/constants';
 
-const todayISO = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 const JobDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
   const { data: job, isLoading: jobLoading, error: jobError, refetch: refetchJob } = useJobDetail(id);
-  const { data: roster, error: rosterError, refetch: refetchRoster, isFetching: rosterFetching } = useRoster(todayISO());
+  const { data: roster, error: rosterError, refetch: refetchRoster, isFetching: rosterFetching } = useRoster(todayIST());
   const todayEntry = pickVisit(collapseRosterVisits(roster?.entries || []), '', id);
 
   React.useEffect(() => {
@@ -69,7 +67,10 @@ const JobDetailPage = () => {
   }
 
   const checklists = Array.isArray(job.checklists) ? job.checklists : [];
-  const working = job.status === 'in_progress';
+  // The supervisor starts the job each day. Until then the job is not being worked, whatever its status says.
+  const blockedToday = isBlockedToday(todayEntry);
+  const working = job.status === 'in_progress' && !blockedToday;
+  const statusText = (job.status === 'in_progress' && blockedBadge(todayEntry)) || JOB_STATUS_LABELS[job.status] || job.status;
   // The first checklist not yet finished is the main button; older APIs without counts fall back to the first one.
   const nextChecklistId = (checklists.find((c) => c.total_count == null || c.done_count < c.total_count) || checklists[0])?.id;
 
@@ -81,14 +82,14 @@ const JobDetailPage = () => {
       </Button>
 
       <header className="space-y-2">
-        <StatusBadge tone={JOB_STATUS_TONE[job.status]} className="text-sm">
-          {JOB_STATUS_LABELS[job.status] || job.status}
+        <StatusBadge tone={job.status === 'in_progress' && blockedToday ? 'warning' : JOB_STATUS_TONE[job.status]} className="text-sm">
+          {statusText}
         </StatusBadge>
         <h1 className="text-2xl font-semibold tracking-tight">{job.name}</h1>
       </header>
 
       <JobContact job={job} />
-      <CallSupervisorButton phone={job.supervisor_phone} />
+      {!blockedToday && <CallSupervisorButton phone={job.supervisor_phone} />}
 
       {job._partialError ? (
         <Card className="border-warning/30 bg-warning/10" padding="p-4">
@@ -129,15 +130,13 @@ const JobDetailPage = () => {
 
       {todayEntry && ['checked_in', 'report_due'].includes(todayEntry.status) && (
         <Button asChild size="lg" className="h-14 w-full text-lg">
-          <Link to={`/attendance?entry=${todayEntry.id}`}>Check out</Link>
+          <Link to={attendanceLink(todayEntry)}>Check out</Link>
         </Button>
       )}
-      {todayEntry?.status === 'blocked' && job.status === 'paused' && (
-        <p role="status">Ask your supervisor to resume this job before you check in.</p>
-      )}
-      {todayEntry?.status === 'check_in_open' && (
+      {blockedToday && <BlockedCheckIn entry={todayEntry} phone={job.supervisor_phone} showText />}
+      {todayEntry?.status === 'check_in_open' && !blockedToday && (
         <Button asChild size="lg" className="h-14 w-full text-lg">
-          <Link to={`/attendance?entry=${todayEntry.id}`}>Check in</Link>
+          <Link to={attendanceLink(todayEntry)}>Check in</Link>
         </Button>
       )}
       {rosterError && !roster && (

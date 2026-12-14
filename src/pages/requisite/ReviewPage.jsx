@@ -7,7 +7,7 @@ import SubmitForm from './SubmitForm';
 import SuccessPanel from './SuccessPanel';
 import { PageHeader } from './shared';
 
-// Bucket editing and submit in one pass.
+// List editing and submit in one pass.
 const ReviewPage = () => {
   const bucket = useRequisiteStore((s) => s.bucket);
   const [success, setSuccess] = useState(false);
@@ -17,7 +17,7 @@ const ReviewPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Review Site Requisite" subtitle="Complete each component and submit the request." back={{ to: '/requisite', label: 'Back to component selection' }} />
+      <PageHeader title="Check your order" subtitle="Fill in each item, then send your order." back={{ to: '/requisite', label: 'Back to materials' }} />
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold tracking-tight">Components</h2>
         <StatusBadge tone="info">{bucket.length} total</StatusBadge>

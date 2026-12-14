@@ -14,8 +14,8 @@ const SENDERS = {
 };
 const REFUSED = {
   attendance: 'The server refused this check-in.',
-  requisite: 'The server refused this material request.',
-  grn: 'The server refused this GRN.',
+  requisite: 'The server refused this materials order.',
+  grn: 'The server refused this materials received form.',
 };
 
 const open = () => new Promise((resolve, reject) => {
@@ -38,6 +38,10 @@ const run = async (mode, action) => {
   }
 };
 
+// Whose phone session this is. Set from main.jsx; nothing is sent while nobody is signed in.
+let currentUserId = null;
+export const setOutboxUser = (id) => { currentUserId = id ?? null; };
+
 const listeners = new Set();
 let lastRejected = [];
 const notify = () => listeners.forEach((fn) => fn());
@@ -48,7 +52,7 @@ export const clearRejected = () => { lastRejected = []; notify(); };
 
 // entry = { kind, ...what SENDERS[kind] needs } (files included for check-ins).
 export const add = async (entry) => {
-  const stored = { ...entry, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, queuedAt: Date.now() };
+  const stored = { ...entry, userId: currentUserId, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, queuedAt: Date.now() };
   await run('readwrite', (store) => store.put(stored));
   notify();
   return stored;
@@ -66,13 +70,15 @@ export const remove = async (id) => {
 
 // A 4xx means the server read it and said no (duplicate, validation): retrying cannot help.
 // 401/408/429, 5xx and anything without a status are temporary: keep the entry and stop.
+export const PHOTO_REFUSED = [400, 413, 415, 422];
+export const PHOTO_MESSAGE = "A saved photo can't be used. Check in again with a new photo.";
 const isRejection = (err) => err?.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status);
 
 // Oldest first. Stops at the first entry that cannot be sent right now.
 export const flushEntries = async (entries, send, drop) => {
   const sent = [];
   const rejected = [];
-  for (const { id, queuedAt, kind = 'attendance', ...args } of entries) {
+  for (const { id, queuedAt, userId: _userId, kind = 'attendance', ...args } of entries) {
     try {
       await send(kind, args);
       await drop(id);
@@ -80,7 +86,8 @@ export const flushEntries = async (entries, send, drop) => {
     } catch (err) {
       if (!isRejection(err)) break;
       await drop(id);
-      rejected.push({ id, kind, queuedAt, attendanceType: args.attendanceType, message: err.message || REFUSED[kind] });
+      const badPhoto = kind === 'attendance' && PHOTO_REFUSED.includes(err.status);
+      rejected.push({ id, kind, queuedAt, attendanceType: args.attendanceType, message: badPhoto ? PHOTO_MESSAGE : err.message || REFUSED[kind] });
     }
   }
   return { sent, rejected };
@@ -91,7 +98,17 @@ let inFlight = null;
 export const flush = () => {
   inFlight ??= (async () => {
     try {
-      const result = await flushEntries(await list(), (kind, args) => SENDERS[kind](args), remove);
+      if (currentUserId == null) return { sent: [], rejected: [] };
+      // Entries from before the user stamp existed belong to whoever is signed in now
+      // (the phone is wiped whenever a different person signs in).
+      const all = await list();
+      const mine = all.filter((entry) => entry.userId == null || entry.userId === currentUserId);
+      const foreign = all.filter((entry) => !mine.includes(entry));
+      for (const entry of foreign) await remove(entry.id);
+      const result = await flushEntries(mine, (kind, args) => SENDERS[kind](args), remove);
+      if (foreign.length) {
+        result.rejected.push(...foreign.map(({ id, kind, queuedAt, attendanceType }) => ({ id, kind, queuedAt, attendanceType, message: 'A saved item from another account was removed.' })));
+      }
       if (result.rejected.length) { lastRejected = [...lastRejected, ...result.rejected]; notify(); }
       return result;
     } catch {

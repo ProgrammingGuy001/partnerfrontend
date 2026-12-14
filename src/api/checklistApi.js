@@ -67,6 +67,7 @@ const normalizeChecklistPayload = (payload) => {
       description: checklist.description,
       document_link: checklist.document_link ?? null,
       template_available: checklist.template_available ?? false,
+      completed_by_pdf: checklist.completed_by_pdf ?? false,
     },
     items,
     job_id: payload?.job_id,

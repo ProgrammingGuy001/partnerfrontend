@@ -8,7 +8,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const getApiErrorMessage = (error: unknown) => {
   if (isRecord(error) && typeof error.message === 'string') return error.message;
-  return 'The server returned an unreadable error response.';
+  return 'Something went wrong. Try again.';
 };
 
 export const getApiFieldErrors = (error: unknown) => {

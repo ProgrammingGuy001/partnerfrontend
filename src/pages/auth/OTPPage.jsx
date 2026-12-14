@@ -46,7 +46,9 @@ const OTPPage = () => {
   const onSubmit = async ({ otp }) => {
     const result = await verifyOtp(otp);
     if (!result.success) {
-      setError('otp', { message: result.fieldErrors?.otp || result.error });
+      // A refused code names the button the person can see, whatever the server wrote.
+      const refused = [400, 401, 422].includes(result.status);
+      setError('otp', { message: refused ? 'That code is not right. Check your SMS and enter it again. You can also tap "Send code again" when the timer ends.' : result.fieldErrors?.otp || result.error });
       setValue('otp', '');
       setFocus('otp');
     }

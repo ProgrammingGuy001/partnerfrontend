@@ -6,7 +6,10 @@ import Button from '@components/common/Button';
 import StatusBadge from '@components/common/StatusBadge';
 import { Skeleton } from '@components/ui/skeleton';
 import { useRoster } from '@hooks/useQueryHooks';
-import { ROSTER_STATUS_TONE, rosterStatusLabel, statusLabel } from '@utils/status';
+import { ROSTER_STATUS_TONE, rosterStatusLabel, jobStatusText } from '@utils/status';
+import { todayIST } from '@utils/istDate';
+import BlockedCheckIn from '@components/dashboard/BlockedCheckIn';
+import { blockedBadge, isBlockedToday } from '@utils/blockedCheckIn';
 import { cn } from '@/lib/utils';
 
 const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -18,7 +21,7 @@ const addDays = (s, n) => {
 };
 
 const RosterPage = () => {
-  const [weekStart, setWeekStart] = useState(() => toIso(new Date()));
+  const [weekStart, setWeekStart] = useState(() => todayIST());
   const [selectedDay, setSelectedDay] = useState(weekStart);
   const weekEnd = addDays(weekStart, 6);
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -43,7 +46,7 @@ const RosterPage = () => {
         <Button variant="outline" size="icon-lg" aria-label="Previous week" onClick={() => goto(addDays(weekStart, -7))}>
           <ChevronLeft aria-hidden="true" />
         </Button>
-        <Button variant="outline" className="h-11" onClick={() => goto(toIso(new Date()))}>Today</Button>
+        <Button variant="outline" className="h-11" onClick={() => goto(todayIST())}>Today</Button>
         <Button variant="outline" size="icon-lg" aria-label="Next week" onClick={() => goto(addDays(weekStart, 7))}>
           <ChevronRight aria-hidden="true" />
         </Button>
@@ -113,17 +116,17 @@ const RosterPage = () => {
         </Card>
       )}
 
-      {!isLoading && !fatal && allEntries.length > 0 && !entries.length && <p>No visits on this day.</p>}
+      {!isLoading && !fatal && allEntries.length > 0 && !entries.length && <p className="text-base text-muted-foreground">No jobs on this day.</p>}
       {!isLoading && !fatal && entries.map((entry) => {
-        const time = entry.slot_start && entry.slot_end ? `${entry.slot_start}–${entry.slot_end}` : 'Time pending';
+        const time = entry.slot_start && entry.slot_end ? `${entry.slot_start}–${entry.slot_end}` : 'All day';
         return (
-          <Card key={entry.id} padding="p-5">
+          <Card key={entry.id ?? `job-${entry.job_id}-${entry.work_date}`} padding="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold uppercase text-muted-foreground">Visit</p>
+                <p className="text-sm font-semibold uppercase text-muted-foreground">Job</p>
                 <p className="mt-1 font-mono text-base font-semibold tabular-nums text-foreground">{time}</p>
               </div>
-              {entry && <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]}>{rosterStatusLabel(entry)}</StatusBadge>}
+              <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]}>{blockedBadge(entry) || rosterStatusLabel(entry)}</StatusBadge>
             </div>
               <div className="mt-4 flex flex-col gap-2 border-l-2 border-primary pl-4">
                 <p className="text-lg font-semibold text-foreground">{entry.job?.name || 'Job details unavailable'}</p>
@@ -131,13 +134,11 @@ const RosterPage = () => {
                   <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {entry.job?.customer_city || 'Location pending'}
                 </span>
-                {entry.job?.status && <p className="text-base text-muted-foreground">{statusLabel(entry.job.status)}</p>}
+                {entry.job?.status && !isBlockedToday(entry) && <p className="text-base text-muted-foreground">{jobStatusText(entry.job.status)}</p>}
                 <Button asChild variant="outline" className="h-12 w-full">
                   <Link to={`/dashboard/jobs/${entry.job_id}`}>Open job</Link>
                 </Button>
-                {entry.status === 'blocked' && (
-                  <p className="text-sm text-warning">You cannot check in to this job yet. Open the job to see why.</p>
-                )}
+                {isBlockedToday(entry) && entry.work_date === todayIST() && <BlockedCheckIn entry={entry} />}
               </div>
           </Card>
         );

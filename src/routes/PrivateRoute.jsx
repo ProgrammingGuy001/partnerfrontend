@@ -22,6 +22,8 @@ function PrivateRoute() {
 
   // 1) Not logged in
   if (!isAuthenticated) {
+    // Remember the page, so signing in again after the session ran out lands back on it.
+    try { sessionStorage.setItem('return-to', location.pathname + location.search); } catch { /* private mode */ }
     return <Navigate to="/login" replace />;
   }
 

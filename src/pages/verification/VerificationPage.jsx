@@ -7,6 +7,7 @@ import Loader from '@components/common/Loader';
 import { useVerificationStore } from '@store/verificationStore';
 import { useAuthStore } from '@store/authStore';
 import { verificationApi } from '@api/verificationApi';
+import { authApi } from '@api/authApi';
 import { VERIFICATION_STEPS } from '@utils/constants';
 import Button from '@components/common/Button';
 import Modal from '@components/common/Modal';
@@ -46,15 +47,19 @@ const VerificationPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fetchVerificationStatus = async () => {
-    setLoading(true);
-    setError('');
+  // silent: the 30-second look-again on the waiting screen must not blank the page or show errors.
+  const fetchVerificationStatus = async (silent = false) => {
+    if (silent !== true) { setLoading(true); setError(''); }
     try {
-      const status = await verificationApi.getVerificationStatus();
+      const [status, me] = await Promise.all([
+        verificationApi.getVerificationStatus(),
+        authApi.me().catch(() => null), // carries the rejection reason; the status alone still works
+      ]);
       const { user, setUser } = useAuthStore.getState();
       if (!user || user.id !== status.id) return;
       setVerificationStatus(status);
       setUser({ ...user,
+        ...(me && me.id === user.id ? { id_rejection_reason: me.id_rejection_reason ?? null } : {}),
         is_verified: status.is_verified,
         is_pan_verified: status.is_pan_verified,
         is_bank_details_verified: status.is_bank_details_verified,
@@ -70,11 +75,12 @@ const VerificationPage = () => {
         setCurrentStep(VERIFICATION_STEPS.BANK);
       }
     } catch (fetchError) {
+      if (silent === true) return;
       const message = getApiErrorMessage(fetchError);
       setError(message);
       toast.error(message);
     } finally {
-      setLoading(false);
+      if (silent !== true) setLoading(false);
     }
   };
 
@@ -117,7 +123,7 @@ const VerificationPage = () => {
     return (
       <div className="mx-auto max-w-lg rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
         <p className="mb-4 text-sm text-destructive">{error}</p>
-        <Button onClick={fetchVerificationStatus} loading={loading} loadingLabel="Trying again…" className="h-11 sm:h-9">Try again</Button>
+        <Button onClick={() => fetchVerificationStatus()} loading={loading} loadingLabel="Trying again…" className="h-11 sm:h-9">Try again</Button>
       </div>
     );
   }

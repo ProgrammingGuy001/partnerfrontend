@@ -16,7 +16,7 @@ const SubmitPage = () => {
   if (!bucket.length) {
     return (
       <div className="mx-auto max-w-lg">
-        <EmptyBlock title="Nothing to submit" subtitle="Add at least one material before confirming the requisite.">
+        <EmptyBlock title="Nothing to submit" subtitle="Add at least one material before you confirm your order.">
           <Button asChild variant="outline" className="mt-2"><Link to="/requisite">Back to materials</Link></Button>
         </EmptyBlock>
       </div>
@@ -25,7 +25,7 @@ const SubmitPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Confirm Requisite" subtitle="Review the request before submission." back={{ to: '/requisite/bucket', label: 'Back to bucket' }} />
+      <PageHeader title="Confirm your order" subtitle="Check your order before you send it." back={{ to: '/requisite/bucket', label: 'Back to your list' }} />
       <SubmitForm onSubmitted={setSuccess} />
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold tracking-tight">Items Summary</h2>

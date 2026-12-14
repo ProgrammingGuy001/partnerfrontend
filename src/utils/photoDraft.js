@@ -23,3 +23,10 @@ const run = async (mode, action) => {
 export const loadPhotoDraft = (key) => run('readonly', (store) => store.get(key));
 export const savePhotoDraft = (key, file) => run('readwrite', (store) => store.put(file, key));
 export const clearPhotoDraft = (key) => run('readwrite', (store) => store.delete(key));
+
+// Drops every draft that is not today's (key starts with prefix): an old day's photo, another user's, or the old "general" key.
+export const purgeOtherPhotoDrafts = (prefix) => run('readwrite', (store) => {
+  const request = store.getAllKeys();
+  request.addEventListener('success', () => request.result.filter((key) => !String(key).startsWith(prefix)).forEach((key) => store.delete(key)));
+  return request;
+});

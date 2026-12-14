@@ -24,12 +24,11 @@ const RosterPage = () => {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const { data, isLoading, error, refetch, isFetching } = useRoster(weekStart, weekEnd);
 
-  const slots = data?.slots || [];
   const allEntries = data?.entries || [];
   const entries = allEntries.filter((e) => e.work_date === selectedDay);
-  const hasData = slots.length > 0 || allEntries.length > 0;
+  const hasData = Boolean(data);
   const fatal = Boolean(error && !hasData);
-  const partial = !isLoading && !fatal && (Boolean(error) || slots.length !== 2);
+  const partial = !isLoading && !fatal && Boolean(error);
 
   const goto = (day) => { setWeekStart(day); setSelectedDay(day); };
 
@@ -114,22 +113,18 @@ const RosterPage = () => {
         </Card>
       )}
 
-      {!isLoading && !fatal && allEntries.length > 0 && [1, 2].map((n) => {
-        const slot = slots.find((s) => s.slot_number === n);
-        const entry = entries.find((e) => e.slot_number === n);
-        const time = entry?.slot_start && entry?.slot_end
-          ? `${entry.slot_start}–${entry.slot_end}`
-          : slot ? `${slot.start_time}–${slot.end_time}` : 'Time pending';
+      {!isLoading && !fatal && allEntries.length > 0 && !entries.length && <p>No visits on this day.</p>}
+      {!isLoading && !fatal && entries.map((entry) => {
+        const time = entry.slot_start && entry.slot_end ? `${entry.slot_start}–${entry.slot_end}` : 'Time pending';
         return (
-          <Card key={n} padding="p-5">
+          <Card key={entry.id} padding="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold uppercase text-muted-foreground">{`Time ${n}`}</p>
+                <p className="text-sm font-semibold uppercase text-muted-foreground">Visit</p>
                 <p className="mt-1 font-mono text-base font-semibold tabular-nums text-foreground">{time}</p>
               </div>
               {entry && <StatusBadge tone={ROSTER_STATUS_TONE[entry.status]}>{rosterStatusLabel(entry)}</StatusBadge>}
             </div>
-            {entry ? (
               <div className="mt-4 flex flex-col gap-2 border-l-2 border-primary pl-4">
                 <p className="text-lg font-semibold text-foreground">{entry.job?.name || 'Job details unavailable'}</p>
                 <span className="inline-flex items-center gap-1.5 text-base text-muted-foreground">
@@ -144,9 +139,6 @@ const RosterPage = () => {
                   <p className="text-sm text-warning">You cannot check in to this job yet. Open the job to see why.</p>
                 )}
               </div>
-            ) : (
-              <p className="mt-4 text-center text-base text-muted-foreground">No job</p>
-            )}
           </Card>
         );
       })}

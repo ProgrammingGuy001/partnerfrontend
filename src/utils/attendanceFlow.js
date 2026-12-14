@@ -5,7 +5,7 @@ export const collapseRosterVisits = (entries) => {
   for (const entry of entries) {
     const key = `${entry.work_date || ''}:${entry.job_id}`;
     const current = visits.get(key);
-    const first = !current || entry.slot_number < current.slot_number ? entry : current;
+    const first = !current || (entry.slot_start ?? entry.slot_number) < (current.slot_start ?? current.slot_number) ? entry : current;
     visits.set(key, {
       ...first,
       span_end: current && current.span_end > entry.slot_end ? current.span_end : entry.slot_end,
@@ -22,7 +22,7 @@ export const pickVisit = (visits, entryId = '', jobId = '') =>
   ? visits.find((visit) => entryId ? visit.entry_ids.includes(String(entryId)) : String(visit.job_id) === String(jobId))
   : [...visits].sort((a, b) => {
     const rank = (status) => PRIORITY.includes(status) ? PRIORITY.indexOf(status) : PRIORITY.length;
-    return rank(a.status) - rank(b.status) || a.slot_number - b.slot_number;
+    return rank(a.status) - rank(b.status) || String(a.slot_start ?? a.slot_number).localeCompare(String(b.slot_start ?? b.slot_number));
   })[0];
 
 export const visitAttendanceType = (visit) =>

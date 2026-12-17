@@ -18,6 +18,18 @@ export const useAuth = () => {
     clearAuth,
   } = useAuthStore();
 
+  const finishLogin = useCallback((response) => {
+    const verifiedUser = response?.user || response;
+    setUser(verifiedUser);
+
+    toast.success('Login successful!');
+
+    let returnTo = null;
+    try { returnTo = sessionStorage.getItem('return-to'); sessionStorage.removeItem('return-to'); } catch { /* private mode */ }
+    const safe = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !/^\/(login|register|verify-otp)/.test(returnTo);
+    navigate(isAccountReady(verifiedUser) ? (safe ? returnTo : '/dashboard') : '/verification', { replace: true });
+  }, [setUser, navigate]);
+
   const register = async (userData) => {
     try {
       const response = await authApi.register(userData);
@@ -44,6 +56,11 @@ export const useAuth = () => {
   const login = async (phoneNumber) => {
     try {
       const response = await authApi.login(phoneNumber);
+      // Only the test login number gets a session here; everyone else needs the code.
+      if (response?.access_token) {
+        finishLogin(response);
+        return { success: true, data: response };
+      }
       setPhoneNumber(phoneNumber);
       // The server answers the same for unknown numbers, so do not promise an SMS.
       toast.success('If this number has an account, you will get a code by SMS.');
@@ -59,15 +76,7 @@ export const useAuth = () => {
   const verifyOtp = useCallback(async (otp) => {
     try {
       const response = await authApi.verifyOtp(phoneNumber, otp);
-      const verifiedUser = response?.user || response;
-      setUser(verifiedUser);
-
-      toast.success('Login successful!');
-
-      let returnTo = null;
-      try { returnTo = sessionStorage.getItem('return-to'); sessionStorage.removeItem('return-to'); } catch { /* private mode */ }
-      const safe = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') && !/^\/(login|register|verify-otp)/.test(returnTo);
-      navigate(isAccountReady(verifiedUser) ? (safe ? returnTo : '/dashboard') : '/verification', { replace: true });
+      finishLogin(response);
 
       return { success: true, data: response };
     } catch (error) {
@@ -75,7 +84,7 @@ export const useAuth = () => {
       toast.error(message);
       return { success: false, error: message, status: error?.status, fieldErrors: getApiFieldErrors(error) };
     }
-  }, [phoneNumber, setUser, navigate]);
+  }, [phoneNumber, finishLogin]);
 
   const resendOtp = async () => {
     try {
